@@ -1,6 +1,6 @@
 # T03: Lista i dodawanie spraw
 
-**Status:** approved (2026-12-24) · **Gałąź:** `t03-lista-i-dodawanie` · **Wykonawca:** Claude Code w trybie solo
+**Status:** done (2026-12-24, PR 8) · **Gałąź:** `t03-lista-i-dodawanie` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 
