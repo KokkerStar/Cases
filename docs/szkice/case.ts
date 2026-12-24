@@ -1,0 +1,69 @@
+/** Data kalendarzowa bez godziny, w strefie użytkownika: "RRRR-MM-DD". */
+export type LocalDate = string;
+
+/** todo = „Do załatwienia”, now = „Teraz”, longterm = „Długoterminowe”. */
+export type Stage = 'todo' | 'now' | 'longterm';
+
+export type Case = {
+  id: string;
+  title: string;
+  note: string;
+  stage: Stage;
+  urgent: boolean;
+  /** Opcjonalny ostateczny dzień. */
+  dueOn: LocalDate | null;
+  /** Kiedy aplikacja ma ponownie zapytać o tę sprawę. */
+  reviewOn: LocalDate;
+  /** Znacznik ISO 8601 w UTC. */
+  createdAt: string;
+  /** null = sprawa otwarta. */
+  closedAt: string | null;
+};
+
+export const NOW_LIMIT = 5;
+export const DUE_SOON_DAYS = 3;
+export const REVIEW_AFTER_DAYS: Record<Stage, number> = { now: 7, todo: 7, longterm: 30 };
+
+export function addDays(date: LocalDate, days: number): LocalDate {
+  const result = new Date(`${date}T00:00:00Z`);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result.toISOString().slice(0, 10);
+}
+
+export function nextReview(stage: Stage, today: LocalDate): LocalDate {
+  return addDays(today, REVIEW_AFTER_DAYS[stage]);
+}
+
+export function isReviewDue(item: Case, today: LocalDate): boolean {
+  return item.closedAt === null && item.reviewOn <= today;
+}
+
+export function isDueSoon(item: Case, today: LocalDate): boolean {
+  return item.closedAt === null && item.dueOn !== null && item.dueOn <= addDays(today, DUE_SOON_DAYS);
+}
+
+/** Pilne najpierw, potem najbliższy termin (bez terminu na końcu), potem najstarsze. */
+function byImportance(a: Case, b: Case): number {
+  if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
+  const dueA = a.dueOn ?? '9999-12-31';
+  const dueB = b.dueOn ?? '9999-12-31';
+  if (dueA !== dueB) return dueA < dueB ? -1 : 1;
+  if (a.createdAt === b.createdAt) return 0;
+  return a.createdAt < b.createdAt ? -1 : 1;
+}
+
+/** Lista „Teraz”. Nigdy nie ucina: import może wczytać więcej niż NOW_LIMIT spraw. */
+export function selectNow(cases: readonly Case[]): Case[] {
+  return cases.filter((c) => c.closedAt === null && c.stage === 'now').sort(byImportance);
+}
+
+/** Pasek „Do sprawdzenia”: sprawy spoza „Teraz”, o których trzeba przypomnieć. */
+export function selectAttention(cases: readonly Case[], today: LocalDate): Case[] {
+  return cases
+    .filter((c) => c.stage !== 'now' && (isReviewDue(c, today) || isDueSoon(c, today)))
+    .sort(byImportance);
+}
+
+export function hasRoomInNow(cases: readonly Case[]): boolean {
+  return selectNow(cases).length < NOW_LIMIT;
+}
