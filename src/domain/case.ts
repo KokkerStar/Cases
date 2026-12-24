@@ -24,6 +24,13 @@ export const NOW_LIMIT = 5;
 export const DUE_SOON_DAYS = 3;
 export const REVIEW_AFTER_DAYS: Record<Stage, number> = { now: 7, todo: 7, longterm: 30 };
 
+/** Czy to istniejąca data w formacie "RRRR-MM-DD". Odrzuca też np. 30 lutego. */
+export function isLocalDate(value: unknown): value is LocalDate {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 export function addDays(date: LocalDate, days: number): LocalDate {
   const result = new Date(`${date}T00:00:00Z`);
   result.setUTCDate(result.getUTCDate() + days);
