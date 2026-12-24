@@ -126,7 +126,8 @@ button {
   overflow-wrap: anywhere;
 }
 
-li .actions button {
+li .actions button,
+.question > button {
   padding: 0.25rem 0.6rem;
   font-size: 0.875rem;
 }

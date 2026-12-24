@@ -2,10 +2,16 @@ import { useId, useRef, useState } from 'react';
 import type { Case, LocalDate, Stage } from '../domain/case.ts';
 import { CaseDetails } from './CaseDetails.tsx';
 import { chosenToPostpone, PostponeQuestion } from './PostponeQuestion.tsx';
-import { STAGE_NAMES, STAGES } from './StageField.tsx';
+import { STAGE_NAMES } from './StageField.tsx';
 import type { ChangeResult } from './useCases.ts';
 
 export const REVIEW_BAR_LIMIT = 5;
+
+const MOVE_TARGETS: Record<Stage, readonly Stage[]> = {
+  now: ['todo', 'longterm'],
+  todo: ['now', 'longterm'],
+  longterm: ['now', 'todo'],
+};
 
 type Props = {
   /** Wszystkie sprawy z selectAttention. */
@@ -76,7 +82,7 @@ export function ReviewBar({ cases, nowCases, today, onKeep, onMove, onClose }: P
               </button>
               <span className="move">
                 Przenieś do:
-                {STAGES.filter((stage) => stage !== item.stage).map((stage) => (
+                {MOVE_TARGETS[item.stage].map((stage) => (
                   <button
                     key={stage}
                     ref={stage === 'now' && item.id === askingId ? askingButton : undefined}
