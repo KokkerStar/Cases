@@ -131,7 +131,7 @@ describe('problemy z odczytem', () => {
   test.each([
     ['corrupt', '{"schemaVersion":1,"cases":[{"title":"Zażółć', CORRUPT_TEXT],
     ['newer-version', '{"schemaVersion":2,"cases":[]}', NEWER_TEXT],
-  ])('%s: komunikat, bez list, a surową treść można pobrać', async (_reason, raw, text) => {
+  ])('%s: komunikat, bez list, a surową treść można pobrać', async (reason, raw, text) => {
     localStorage.setItem(STORAGE_KEY, raw);
     const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
     const downloads: string[] = [];
@@ -143,6 +143,9 @@ describe('problemy z odczytem', () => {
     expect(screen.getAllByRole('region')).toEqual([screen.getByRole('region', { name: 'Kopia zapasowa' })]);
     expect(screen.queryByText('Nie masz jeszcze żadnych spraw.')).toBeNull();
     expect(addButton().disabled).toBe(true);
+    // Aplikacja z ekranu głównego nie ma przycisku odświeżania w przeglądarce.
+    const refresh = screen.queryAllByRole('button', { name: 'Odśwież stronę' });
+    expect(refresh).toHaveLength(reason === 'newer-version' ? 1 : 0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Pobierz dane' }));
     expect(downloads).toEqual(['blob:test cases-surowe-dane.txt']);
@@ -161,6 +164,7 @@ describe('problemy z odczytem', () => {
       'Przeglądarka blokuje zapis danych tej strony. Zezwól na dane witryny w ustawieniach i odśwież stronę.',
     );
     expect(screen.queryByRole('button', { name: 'Pobierz dane' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Odśwież stronę' })).toBeNull();
     expect(addButton().disabled).toBe(true);
     vi.restoreAllMocks();
   });
