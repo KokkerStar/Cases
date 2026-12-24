@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Case } from '../domain/case.ts';
-import { loadCases, saveCases, STORAGE_KEY } from './local.ts';
+import { loadCases, saveCases, STORAGE_KEY, subscribeCases } from './local.ts';
 
 const ITEM: Case = {
   id: 'a',
@@ -68,5 +68,27 @@ describe('awarie przeglądarki', () => {
     });
     expect(loadCases()).toEqual({ ok: false, reason: 'unavailable' });
     expect(saveCases([ITEM])).toEqual({ ok: false, reason: 'write-failed' });
+  });
+});
+
+describe('zmiany z innej karty', () => {
+  const notify = (key: string | null) => window.dispatchEvent(new StorageEvent('storage', { key }));
+
+  test('zmiana spraw i wyczyszczenie danych wołają onChange, obcy klucz nie', () => {
+    const onChange = vi.fn();
+    const stop = subscribeCases(onChange);
+    notify('inny-klucz');
+    expect(onChange).toHaveBeenCalledTimes(0);
+    notify(STORAGE_KEY);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    notify(null);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    stop();
+  });
+  test('po zakończeniu nasłuchu nic nie woła', () => {
+    const onChange = vi.fn();
+    subscribeCases(onChange)();
+    notify(STORAGE_KEY);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
