@@ -18,7 +18,7 @@ Kalendarz pilnuje rzeczy z godziną. Cases pilnuje całej reszty: spraw na teraz
 | **Do załatwienia** | `todo` | Konkretne sprawy, które czekają na kolej. Tu domyślnie trafia nowa sprawa. |
 | **Długoterminowe** | `longterm` | Założenia i pomysły na kiedyś. |
 
-Wszystkie otwarte sprawy są na jednej liście, a miejsce pokazuje mały znacznik przy każdej z nich. „Pilne” nie jest czwartym miejscem, bo pilna może być sprawa z każdego. Zamknięcie zapisuje datę `closedAt`, więc sprawę da się przywrócić. Zamknięte sprawy są w zwiniętej sekcji na dole, od ostatnio zamkniętej. Trwałego usuwania nie ma. Osobny status „w trakcie” odrzucamy: znaczyłby to samo co „Teraz”.
+Nad przełącznikiem miejsca na ekranie stoi „Status”. Wszystkie otwarte sprawy są na jednej liście, a miejsce pokazuje mały znacznik przy każdej z nich. „Pilne” nie jest czwartym miejscem, bo pilna może być sprawa z każdego. Zamknięcie zapisuje datę `closedAt`, więc sprawę da się przywrócić. Zamknięte sprawy są w zwiniętej sekcji na dole, od ostatnio zamkniętej. Trwałego usuwania nie ma. Osobny status „w trakcie” odrzucamy: znaczyłby to samo co „Teraz”.
 
 Przy szybkim dodawaniu podaje się tylko treść i miejsce. Po każdym dodaniu wybór wraca do „Do załatwienia”. Pilność, termin, notatkę i nowe miejsce ustawia się w oknie edycji. „Zamknij” działa od razu, a pomyłkę naprawia „Cofnij”.
 
@@ -41,6 +41,7 @@ Przy szybkim dodawaniu podaje się tylko treść i miejsce. Po każdym dodaniu w
 ### D4. `localStorage` i kopia JSON (`approved`)
 
 - Klucz `cases.v1`, zawartość `{ "schemaVersion": 1, "cases": [...] }`. Kopia ma ten sam format i pole `exportedAt`.
+- Kopia jest w oknie „Ustawienia” pod kołem zębatym. Na ekranie głównym zostają tylko przypomnienie o kopii i komunikat o danych, których nie da się odczytać.
 - Wczytanie kopii sprawdza cały plik i dopiero po potwierdzeniu zastępuje wszystkie sprawy. Okno podaje liczbę spraw w kopii i w aplikacji oraz ile obecnych spraw zniknie. Przy błędzie obecne dane zostają.
 - „Cofnij” po wczytaniu przywraca poprzednie dane co do znaku, do następnej czynności lub odświeżenia strony. Gdy dane w międzyczasie zmieniła inna karta, odmawia.
 - Jedna uszkodzona sprawa blokuje odczyt całości. Pominięta po cichu zniknęłaby na zawsze przy następnym zapisie.
@@ -93,5 +94,6 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i kopii oraz regu�
 | T07 | Publikacja i praca offline, [spec](docs/tasks/T07-publikacja-i-offline.md) | Adres w sieci, ikona, działanie bez internetu | ⚠️ tak, ale Człowiek włącza Pages i sprawdza telefon |
 | T08 | Wygląd, [spec](docs/tasks/T08-wyglad.md) | Karty, przełącznik miejsca, krótki ruch | ✅ tak, wygląd ocenia Człowiek |
 | T09 | Jedna lista, [spec](docs/tasks/T09-jedna-lista.md) | Znacznik miejsca zamiast trzech sekcji | ✅ tak, wygląd ocenia Człowiek |
+| T10 | Ustawienia, [spec](docs/tasks/T10-ustawienia.md) | „Status” i kopia pod kołem zębatym | ✅ tak, wygląd ocenia Człowiek |
 
 **Codzienne używanie zaczyna się po T06**, gdy istnieje kopia zapasowa. Brak Antigravity niczego nie blokuje. Traci się niezależnego autora kodu, dlatego zadania są małe, a diff przegląda Człowiek.

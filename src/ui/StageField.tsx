@@ -15,7 +15,7 @@ type Props = {
 export function StageField({ value, onChange }: Props) {
   return (
     <fieldset>
-      <legend>Miejsce</legend>
+      <legend>Status</legend>
       <div className="segments">
         {STAGES.map((stage) => (
           <label key={stage}>

@@ -18,7 +18,7 @@ describe('listy', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Cases');
     expect(screen.getByText('Nie masz jeszcze żadnych spraw.')).toBeDefined();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Kopia zapasowa']);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
     expect(screen.queryByRole('list')).toBeNull();
   });
 
@@ -88,6 +88,12 @@ describe('dodawanie', () => {
     expect(document.activeElement).toBe(field());
   });
 
+  test('przełącznik nazywa się „Status”', () => {
+    render(<App />);
+    expect(within(screen.getByRole('group', { name: 'Status' })).getAllByRole('radio')).toHaveLength(3);
+    expect(screen.queryByText('Miejsce')).toBeNull();
+  });
+
   test('sprawa trafia w wybrane miejsce, a wybór wraca do „Do załatwienia”', () => {
     render(<App />);
     add('Nauczyć się hiszpańskiego', 'Długoterminowe');
@@ -135,9 +141,9 @@ describe('dodawanie', () => {
 });
 
 const CORRUPT_TEXT =
-  'Nie udało się odczytać spraw, bo zapisane dane są uszkodzone. Aplikacja niczego nie zmieniła. Pobierz dane, żeby ich nie stracić, a potem wczytaj kopię na dole strony.';
+  'Nie udało się odczytać spraw, bo zapisane dane są uszkodzone. Aplikacja niczego nie zmieniła. Pobierz dane, żeby ich nie stracić, a potem wczytaj kopię w ustawieniach (koło zębate u góry).';
 const NEWER_TEXT =
-  'Te sprawy zapisała nowsza wersja Cases. Odśwież stronę. Jeśli to nie pomoże, pobierz dane i wczytaj kopię na dole strony.';
+  'Te sprawy zapisała nowsza wersja Cases. Odśwież stronę. Jeśli to nie pomoże, pobierz dane i wczytaj kopię w ustawieniach (koło zębate u góry).';
 
 describe('problemy z odczytem', () => {
   test.each([
@@ -152,7 +158,7 @@ describe('problemy z odczytem', () => {
     });
     render(<App />);
     expect(alertText()).toBe(text);
-    expect(screen.getAllByRole('region')).toEqual([screen.getByRole('region', { name: 'Kopia zapasowa' })]);
+    expect(screen.queryByRole('region')).toBeNull();
     expect(screen.queryByText('Nie masz jeszcze żadnych spraw.')).toBeNull();
     expect(addButton().disabled).toBe(true);
     // Aplikacja z ekranu głównego nie ma przycisku odświeżania w przeglądarce.

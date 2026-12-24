@@ -5,9 +5,9 @@ type Failure = Extract<LoadResult, { ok: false }>;
 
 const MESSAGES: Record<Failure['reason'], string> = {
   corrupt:
-    'Nie udało się odczytać spraw, bo zapisane dane są uszkodzone. Aplikacja niczego nie zmieniła. Pobierz dane, żeby ich nie stracić, a potem wczytaj kopię na dole strony.',
+    'Nie udało się odczytać spraw, bo zapisane dane są uszkodzone. Aplikacja niczego nie zmieniła. Pobierz dane, żeby ich nie stracić, a potem wczytaj kopię w ustawieniach (koło zębate u góry).',
   'newer-version':
-    'Te sprawy zapisała nowsza wersja Cases. Odśwież stronę. Jeśli to nie pomoże, pobierz dane i wczytaj kopię na dole strony.',
+    'Te sprawy zapisała nowsza wersja Cases. Odśwież stronę. Jeśli to nie pomoże, pobierz dane i wczytaj kopię w ustawieniach (koło zębate u góry).',
   unavailable:
     'Przeglądarka blokuje zapis danych tej strony. Zezwól na dane witryny w ustawieniach i odśwież stronę.',
 };
