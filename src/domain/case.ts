@@ -101,3 +101,52 @@ export function selectAttention(cases: readonly Case[], today: LocalDate): Case[
 export function hasRoomInNow(cases: readonly Case[]): boolean {
   return selectNow(cases).length < NOW_LIMIT;
 }
+
+/** Pola, które zmienia się w edycji. */
+export type CaseDraft = Pick<Case, 'title' | 'note' | 'stage' | 'urgent' | 'dueOn'>;
+
+/**
+ * Nakłada na current tylko pola, które użytkownik zmienił względem before (sprawy z chwili otwarcia edycji).
+ * Dzięki temu nie cofa zmian z innej karty. Bez różnic zwraca ten sam obiekt current.
+ */
+export function editCase(current: Case, before: Case, draft: CaseDraft, today: LocalDate): Case {
+  const title = draft.title.trim();
+  const changes: Partial<CaseDraft> = {
+    ...(title !== before.title && { title }),
+    ...(draft.note !== before.note && { note: draft.note }),
+    ...(draft.stage !== before.stage && { stage: draft.stage }),
+    ...(draft.urgent !== before.urgent && { urgent: draft.urgent }),
+    ...(draft.dueOn !== before.dueOn && { dueOn: draft.dueOn }),
+  };
+  if (Object.keys(changes).length === 0) return current;
+  return { ...current, ...changes, reviewOn: nextReview(changes.stage ?? current.stage, today) };
+}
+
+export function closeCase(item: Case, now: Date): Case {
+  return { ...item, closedAt: now.toISOString() };
+}
+
+/** Otwiera sprawę na jej miejscu, a przy pełnym „Teraz” w „Do załatwienia”. */
+export function reopenCase(cases: readonly Case[], item: Case, today: LocalDate): Case {
+  const stage = item.stage === 'now' && !hasRoomInNow(cases) ? 'todo' : item.stage;
+  return { ...item, stage, closedAt: null, reviewOn: nextReview(stage, today) };
+}
+
+/** Zamknięte sprawy, od ostatnio zamkniętej. */
+export function selectClosed(cases: readonly Case[]): Case[] {
+  return cases
+    .filter((c) => c.closedAt !== null)
+    .sort((a, b) => (b.closedAt ?? '').localeCompare(a.closedAt ?? ''));
+}
+
+/** Lista gotowa na jeszcze jedną sprawę w „Teraz” albo null, gdy trzeba zapytać, którą odłożyć. */
+export function makeRoomInNow(
+  cases: readonly Case[],
+  postponeId: string | null,
+  today: LocalDate,
+): Case[] | null {
+  if (selectNow(cases).some((c) => c.id === postponeId)) {
+    return cases.map((c) => (c.id === postponeId ? { ...c, stage: 'todo', reviewOn: nextReview('todo', today) } : c));
+  }
+  return hasRoomInNow(cases) ? [...cases] : null;
+}

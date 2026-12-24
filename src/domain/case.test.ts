@@ -1,12 +1,17 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   addDays,
+  closeCase,
   createCase,
+  editCase,
   hasRoomInNow,
   isLocalDate,
   isReviewDue,
+  makeRoomInNow,
   nextReview,
+  reopenCase,
   selectAttention,
+  selectClosed,
   selectNow,
   selectStage,
   toLocalDate,
@@ -141,5 +146,103 @@ describe('Do sprawdzenia', () => {
     ];
     expect(selectAttention(cases, TODAY)).toEqual([]);
     expect(isReviewDue(cases[1]!, TODAY)).toBe(true);
+  });
+});
+
+describe('editCase', () => {
+  const before = make('a', { stage: 'longterm', reviewOn: '2026-12-30' });
+
+  test('bez zmian zwraca tę samą sprawę, więc przegląd się nie przesuwa', () => {
+    expect(editCase(before, before, { ...before }, TODAY)).toBe(before);
+  });
+  test('zmiana notatki liczy się jak przegląd', () => {
+    expect(editCase(before, before, { ...before, note: 'nowa' }, TODAY)).toEqual({
+      ...before,
+      note: 'nowa',
+      reviewOn: '2027-01-23',
+    });
+  });
+  test('przeniesienie liczy przegląd według nowego miejsca', () => {
+    expect(editCase(before, before, { ...before, stage: 'todo' }, TODAY)).toEqual({
+      ...before,
+      stage: 'todo',
+      reviewOn: '2026-12-31',
+    });
+  });
+  test('nie cofa pól zmienionych w międzyczasie gdzie indziej', () => {
+    const current = { ...before, dueOn: '2027-03-01', urgent: true };
+    expect(editCase(current, before, { ...before, note: 'nowa' }, TODAY)).toMatchObject({
+      note: 'nowa',
+      dueOn: '2027-03-01',
+      urgent: true,
+    });
+  });
+  test('przycina tytuł, a same dodane spacje to nie zmiana', () => {
+    expect(editCase(before, before, { ...before, title: ' Nowy ' }, TODAY).title).toBe('Nowy');
+    expect(editCase(before, before, { ...before, title: ' a ' }, TODAY)).toBe(before);
+  });
+  test('usuwa termin', () => {
+    const due = make('b', { dueOn: '2027-01-15' });
+    expect(editCase(due, due, { ...due, dueOn: null }, TODAY).dueOn).toBeNull();
+  });
+});
+
+describe('zamykanie i przywracanie', () => {
+  const CLOSED_AT = '2026-12-20T10:00:00.000Z';
+  const nowCases = (count: number) => Array.from({ length: count }, (_, i) => make(`n${i}`));
+
+  test('closeCase zmienia tylko datę zamknięcia', () => {
+    const item = make('a');
+    expect(closeCase(item, new Date('2026-12-24T23:30:00.000Z'))).toEqual({
+      ...item,
+      closedAt: '2026-12-24T23:30:00.000Z',
+    });
+  });
+  test('reopenCase: sprawa wraca na swoje miejsce z nowym przeglądem', () => {
+    const item = make('a', { stage: 'longterm', closedAt: CLOSED_AT });
+    expect(reopenCase([item], item, TODAY)).toEqual({ ...item, closedAt: null, reviewOn: '2027-01-23' });
+  });
+  test('reopenCase: do „Teraz” wraca, dopóki jest miejsce, a potem do „Do załatwienia”', () => {
+    const item = make('a', { closedAt: CLOSED_AT });
+    expect(reopenCase([...nowCases(4), item], item, TODAY)).toMatchObject({ stage: 'now', closedAt: null });
+    expect(reopenCase([...nowCases(5), item], item, TODAY)).toMatchObject({
+      stage: 'todo',
+      closedAt: null,
+      reviewOn: '2026-12-31',
+    });
+  });
+  test('selectClosed: tylko zamknięte, od ostatnio zamkniętej', () => {
+    const cases = [
+      make('dawna', { closedAt: '2026-12-01T10:00:00.000Z' }),
+      make('otwarta'),
+      make('świeża', { closedAt: CLOSED_AT }),
+    ];
+    expect(ids(selectClosed(cases))).toEqual(['świeża', 'dawna']);
+  });
+});
+
+describe('makeRoomInNow', () => {
+  const nowCases = (count: number) => Array.from({ length: count }, (_, i) => make(`n${i}`));
+
+  test('jest miejsce: lista bez zmian', () => {
+    expect(makeRoomInNow(nowCases(4), null, TODAY)).toEqual(nowCases(4));
+  });
+  test('pełne: bez wyboru trzeba zapytać, a wybrana sprawa idzie do „Do załatwienia”', () => {
+    const five = nowCases(5);
+    expect(makeRoomInNow(five, null, TODAY)).toBeNull();
+    const result = makeRoomInNow(five, 'n2', TODAY);
+    expect(result?.[2]).toEqual({ ...five[2], stage: 'todo', reviewOn: '2026-12-31' });
+    expect(ids(selectNow(result ?? []))).toEqual(['n0', 'n1', 'n3', 'n4']);
+  });
+  test.each(['nieznana', 'zamknięta', 'gdzie indziej'])('pełne, a wybrana sprawa to „%s”: pyta znowu', (id) => {
+    const cases = [
+      ...nowCases(5),
+      make('zamknięta', { closedAt: '2026-12-20T10:00:00.000Z' }),
+      make('gdzie indziej', { stage: 'todo' }),
+    ];
+    expect(makeRoomInNow(cases, id, TODAY)).toBeNull();
+  });
+  test('przy nadmiarze wystarczy odłożyć jedną', () => {
+    expect(selectNow(makeRoomInNow(nowCases(6), 'n0', TODAY) ?? [])).toHaveLength(5);
   });
 });
