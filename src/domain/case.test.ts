@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addDays, hasRoomInNow, isReviewDue, nextReview, selectAttention, selectNow, type Case } from './case.ts';
+import { addDays, hasRoomInNow, isLocalDate, isReviewDue, nextReview, selectAttention, selectNow, type Case } from './case.ts';
 
 const TODAY = '2026-12-24';
 
@@ -29,6 +29,18 @@ describe('daty', () => {
     expect(nextReview('todo', TODAY)).toBe('2026-12-31');
     expect(nextReview('longterm', TODAY)).toBe('2027-01-23');
   });
+});
+
+describe('isLocalDate', () => {
+  test.each(['2026-12-24', '2028-02-29'])('przyjmuje %j', (value) => {
+    expect(isLocalDate(value)).toBe(true);
+  });
+  test.each(['2026-02-30', '2026-13-01', '2026-1-5', '2026-12-24T00:00:00Z', '', null, 20261224])(
+    'odrzuca %j',
+    (value) => {
+      expect(isLocalDate(value)).toBe(false);
+    },
+  );
 });
 
 describe('Teraz', () => {

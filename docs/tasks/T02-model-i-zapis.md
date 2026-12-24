@@ -1,6 +1,6 @@
 # T02: Model spraw i zapis w przeglądarce
 
-**Status:** proposed · **Gałąź:** `t02-model-i-zapis` · **Wykonawca:** Claude Code w trybie solo
+**Status:** approved (2026-12-24) · **Gałąź:** `t02-model-i-zapis` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 
