@@ -1,0 +1,71 @@
+# PLAN: Cases
+
+Stan na 2026-12-24. Decyzje D1–D5 Człowiek zaakceptował 2026-12-24.
+
+## Cel
+
+Kalendarz pilnuje rzeczy z godziną. Cases pilnuje całej reszty: spraw na teraz, rzeczy do załatwienia i długoterminowych założeń. Otwieram aplikację i w kilka sekund widzę, czym się zająć i co dawno nie było ruszane.
+
+**Poza MVP:** konta, synchronizacja między urządzeniami, integracja z kalendarzem, powiadomienia w tle, podzadania, tagi.
+
+## Decyzje
+
+### D1. Trzy miejsca na sprawy, a pilność osobno (`approved`)
+
+| Miejsce | W kodzie | Co tam trafia |
+|---------|----------|---------------|
+| **Teraz** | `now` | To, czym się zajmuję. Obejmuje „w trakcie”. |
+| **Do załatwienia** | `todo` | Konkretne sprawy, które czekają na kolej. Tu domyślnie trafia nowa sprawa. |
+| **Długoterminowe** | `longterm` | Założenia i pomysły na kiedyś. |
+
+„Pilne” to znacznik, a nie czwarta lista, bo pilna może być sprawa z każdego miejsca. Zamknięcie zapisuje datę `closedAt`, więc sprawę da się przywrócić. Osobny status „w trakcie” odrzucamy: znaczyłby to samo co „Teraz”.
+
+### D2. Najwyżej 5 spraw w „Teraz” (`approved`)
+
+- Przy próbie dodania szóstej aplikacja pyta, którą odłożyć do „Do załatwienia”. Pilna sprawa też się liczy.
+- Kolejność: pilne, najbliższy termin, najstarsze. Nie ma ręcznych priorytetów 1–5.
+- Aplikacja niczego nie ukrywa. Obok pozostałych list stoi liczba spraw, a nadmiar po wczytaniu kopii jest widoczny.
+
+### D3. Każda otwarta sprawa ma datę przeglądu (`approved`)
+
+- `reviewOn` ustawia się samo: za 7 dni dla „Teraz” i „Do załatwienia”, za 30 dni dla „Długoterminowych”. Dzięki temu żadna sprawa nie może zostać zapomniana na zawsze.
+- Na głównym widoku pasek **Do sprawdzenia** pokazuje sprawy spoza „Teraz”, którym minęła data przeglądu albo których termin wypada w ciągu 3 dni. Pokazuje 5 pierwszych i „jeszcze N”.
+- Przegląd to jedno kliknięcie: *zostaw*, *przenieś* albo *zamknij*. Każde z nich ustawia nową datę lub zamyka sprawę.
+- Aplikacja przypomina po otwarciu, nie w tle. Przeglądarkowe API do planowania powiadomień bez serwera [porzucono](https://developer.chrome.com/docs/web-platform/notification-triggers). W zamian wystarczy cotygodniowe wydarzenie „Przegląd Cases” w zwykłym kalendarzu.
+
+### D4. `localStorage` i kopia JSON (`approved`)
+
+- Klucz `cases.v1`, zawartość `{ "schemaVersion": 1, "cases": [...] }`. Kopia ma ten sam format i pole `exportedAt`.
+- Wczytanie kopii sprawdza cały plik, pokazuje liczbę spraw i dopiero po potwierdzeniu zastępuje dane. Przy błędzie obecne dane zostają.
+- IndexedDB odkładamy. Kilkaset krótkich spraw to ułamek limitu (około 5 MiB), a zapis jest prostszy i łatwiejszy do testowania. Wracamy do tematu przy załącznikach albo danych powyżej 1 MB.
+- Przeglądarka może usunąć dane: Safari robi to [po 7 dniach bez użycia](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria). Prosimy więc o trwały zapis (`navigator.storage.persist()`) i przypominamy o kopii, gdy ostatnia ma ponad 30 dni.
+
+### D5. Środowisko (`approved`)
+
+React 19, Vite 8, Vitest 5, ESLint 10, Node 24. **TypeScript zostaje na 6.0**, bo `typescript-eslint` 8.77 nie obsługuje jeszcze 7.x. Bez biblioteki stanu i komponentów.
+
+## Model danych
+
+Typ `Case` i filtry są w szkicu `docs/szkice/case.ts`, z testami obok. Szkic przechodzi do `src/domain/` w T02.
+
+## Przypadki brzegowe
+
+- Uszkodzone dane w `localStorage`: komunikat i możliwość pobrania surowej treści. Aplikacja ich nie nadpisuje.
+- Brak miejsca lub zablokowany zapis: komunikat, a wpisany tekst zostaje na ekranie.
+- Dwie otwarte karty: druga odświeża dane po zdarzeniu `storage`.
+- Zmiana dnia przy otwartej aplikacji: dzisiejsza data odświeża się po powrocie do okna.
+- Kopia z nowszą `schemaVersion`: odmowa z wyjaśnieniem.
+
+## Etapy MVP
+
+| # | Zadanie | Efekt | Solo bez Antigravity |
+|---|---------|-------|----------------------|
+| T01 | Szkielet i CI, [spec](docs/tasks/T01-szkielet.md) | Pusta aplikacja, testy, CI | ✅ tak, brak danych użytkownika |
+| T02 | Model i zapis | Typy, filtry, `localStorage` z kontrolą danych | ✅ tak, czysta logika z testami |
+| T03 | Lista i dodawanie | Trzy miejsca, szybkie dodanie sprawy | ✅ tak, sprawdzenie w przeglądarce |
+| T04 | Edycja, przenoszenie, zamykanie | Limit 5 i pytanie, co odłożyć | ✅ tak, wygodę ocenia Człowiek |
+| T05 | Do sprawdzenia | Pasek i przegląd jednym kliknięciem | ✅ tak |
+| T06 | Kopia JSON | Eksport, import, przypomnienie o kopii | ⚠️ tak, ale Człowiek robi próbę na kopii danych, bo błąd kasuje dane |
+| T07 | Publikacja i praca offline | Adres w sieci, ikona, działanie bez internetu | ⚠️ po decyzji Człowieka o publicznym adresie |
+
+**Codzienne używanie zaczyna się po T06**, gdy istnieje kopia zapasowa. Brak Antigravity niczego nie blokuje. Traci się niezależnego autora kodu, dlatego zadania są małe, a diff przegląda Człowiek.
