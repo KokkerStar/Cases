@@ -1,12 +1,14 @@
 import { NOW_LIMIT, selectStage } from './domain/case.ts';
+import { AddCase } from './ui/AddCase.tsx';
 import { CaseList } from './ui/CaseList.tsx';
 import { useCases } from './ui/useCases.ts';
 
 export function App() {
-  const { loaded } = useCases();
+  const { loaded, add } = useCases();
   return (
     <main>
       <h1>Cases</h1>
+      <AddCase disabled={!loaded.ok} onAdd={add} />
       {loaded.ok && (
         <>
           {loaded.cases.length === 0 && <p>Nie masz jeszcze żadnych spraw.</p>}
