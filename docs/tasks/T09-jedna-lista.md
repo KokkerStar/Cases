@@ -1,6 +1,6 @@
 # T09: Jedna lista ze znacznikiem miejsca
 
-**Status:** approved (2026-12-24) · **Gałąź:** `t09-jedna-lista` · **Wykonawca:** Claude Code w trybie solo
+**Status:** done (2026-12-24, PR 26) · **Gałąź:** `t09-jedna-lista` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 
