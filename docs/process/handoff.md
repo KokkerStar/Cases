@@ -1,21 +1,20 @@
-# Handoff: Cases, po T06
+# Handoff: Cases, po T07
 
-**Zapisano:** 2026-12-24 10:46 CET. Wszystko poniżej było prawdą w tej chwili. Przed działaniem sprawdź repo, PR-y i odpowiedzi Dawida.
+**Zapisano:** 2026-12-24 11:12 CET. Wszystko poniżej było prawdą w tej chwili. Przed działaniem sprawdź repo, PR-y i odpowiedzi Dawida.
 
-- **Stan:** T01–T06 są zmergowane w [KokkerStar/Cases](https://github.com/KokkerStar/Cases) (PR 1–17). Działa pobranie kopii, wczytanie jej z potwierdzeniem i „Cofnij” oraz przypomnienie o kopii (`src/ui/Backup.tsx`, `src/ui/RestoreQuestion.tsx`).
-- **Decyzje:** D1–D5 w `PLAN.md`. Przy T06 do D4 doszły zasady kopii, cofania i przypominania.
-- **Sprawdzone:** testy i CI oraz zbudowana aplikacja w Chromium na Linuksie: kopia 500 spraw, klawiatura, 320 px, ciemny motyw. Nie sprawdzano Firefoksa ani Safari.
-- **Niepotwierdzone:** wynik próby T06 na Windows. Dawid zmergował PR 17, ale w chwili zapisu nie napisał, czy pięć kroków ze specyfikacji się zgadzało.
+- **Stan:** T01–T07 są zmergowane w [KokkerStar/Cases](https://github.com/KokkerStar/Cases) (PR 1–20). MVP z `PLAN.md` jest gotowe i działa pod https://kokkerstar.github.io/Cases/.
+- **Każdy merge na `main` publikuje aplikację**, także zmiana samych dokumentów. Robi to zadanie `deploy` w `.github/workflows/ci.yml`.
+- **Decyzje:** D1–D6 w `PLAN.md`. D6 opisuje publikację, pracę bez internetu i wspólny adres z Menu.
+- **Sprawdzone:** testy i CI oraz opublikowana strona w Chromium na Linuksie: otwarcie, dodanie sprawy i ponowne otwarcie bez sieci.
+- **Niepotwierdzone:** próba kopii z T06 na Windows, przeniesienie prawdziwych spraw na nowy adres oraz telefon, Safari i Firefox. Kroki są w [specyfikacji T07](../tasks/T07-publikacja-i-offline.md), w części „Co robi Człowiek”.
 - **Antigravity:** limit wyczerpany, data odnowienia nieznana. Claude pracuje w trybie solo.
 - **Użyj skilli:** `duet-workflow` na start, `writing-plans` przy specyfikacji, `tdd` i `vitest` przy kodzie, `handoff` na końcu.
 
 ## Następny krok
 
 > **Do:** Claude Code, Architekt w trybie solo · **Zakres:** repo Cases
-> 1. Zapytaj Dawida, czy aplikacja ma mieć publiczny adres. `PLAN.md` zostawia tę decyzję Człowiekowi. Repo jest publiczne, a sprawy zostają w przeglądarce i nie trafiają na serwer.
-> 2. Napisz `docs/tasks/T07-…md` ze statusem `proposed`: publikacja, ikona i działanie bez internetu.
-> 3. Uwzględnij, że nowy adres zaczyna z pustą listą, a sprawy przenosi się kopią z T06. Na GitHub Pages wszystkie strony jednego konta mają wspólny `localStorage`, więc sprawdź, czy klucze `cases.*` z niczym się nie zderzą.
-> 4. Rozstrzygnij, jak aplikacja offline dostaje nową wersję. Stara wersja z pamięci podręcznej nie odczyta danych zapisanych nowszą `schemaVersion`.
-> 5. Kod T07 pisz dopiero po akceptacji Dawida i merge specyfikacji.
+> 1. Zapytaj Dawida o wynik przeniesienia spraw i próby na telefonie. Błędy, które zgubiłyby sprawy, mają pierwszeństwo.
+> 2. Plan nie ma dalszych etapów. Nowe zadania wybierz razem z Dawidem na podstawie codziennego używania i zapisz w `PLAN.md`.
+> 3. Kod zaczynaj dopiero po akceptacji i merge specyfikacji.
 >
-> **Gotowe, gdy:** PR ze specyfikacją T07 czeka na Dawida.
+> **Gotowe, gdy:** Dawid potwierdził próbę, a następne zadanie ma specyfikację `proposed` albo Dawid uznał projekt za skończony.
