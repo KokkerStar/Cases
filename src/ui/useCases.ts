@@ -42,6 +42,17 @@ export function useCases(): {
 
   useEffect(() => subscribeCases(() => setLoaded(loadCases())), []);
 
+  // Aplikacja bywa otwarta przez kilka dni, więc po powrocie do okna sprawdza datę.
+  useEffect(() => {
+    const refresh = () => setToday(currentDate());
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
   /** apply dostaje świeży odczyt, żeby nie skasować zmian z innej karty. Ta sama lista = nie ma czego zapisywać. */
   function change(apply: (cases: readonly Case[]) => readonly Case[] | ChangeProblem): ChangeResult {
     setToday(currentDate());
