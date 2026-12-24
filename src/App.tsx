@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  NOW_LIMIT,
   selectAttention,
   selectClosed,
   selectNow,
-  selectStage,
+  selectOpen,
   type Case,
   type CaseDraft,
   type Stage,
@@ -150,9 +149,7 @@ export function App() {
           {loaded.cases.length > 0 && loaded.cases.length === closedCases.length && (
             <p>Nie masz otwartych spraw.</p>
           )}
-          <CaseList name="Teraz" cases={nowCases} limit={NOW_LIMIT} {...actions} />
-          <CaseList name="Do załatwienia" cases={selectStage(loaded.cases, 'todo')} {...actions} />
-          <CaseList name="Długoterminowe" cases={selectStage(loaded.cases, 'longterm')} {...actions} />
+          <CaseList cases={selectOpen(loaded.cases)} nowCount={nowCases.length} {...actions} />
           <ClosedCases cases={closedCases} onReopen={reopenItem} />
         </>
       )}

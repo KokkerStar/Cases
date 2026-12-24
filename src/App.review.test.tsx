@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
 import type { Case } from './domain/case.ts';
 import { loadCases, saveCases } from './storage/local.ts';
-import { make, titlesUnder } from './test/helpers.ts';
+import { make, titlesIn } from './test/helpers.ts';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T12:00:00.000Z') });
@@ -39,10 +39,10 @@ describe('pasek', () => {
     saveCases(['1', '2', '3', '4', '5', '6', '7'].map((title) => due(title)));
     render(<App />);
     expect(barContent()).toEqual(['Do sprawdzenia (7)', '1', '2', '3', '4', '5', 'i jeszcze 2']);
-    expect(titlesUnder('Do załatwienia (7)')).toHaveLength(7);
+    expect(titlesIn('todo')).toHaveLength(7);
     inBar('Zostaw: 1');
     expect(barContent()).toEqual(['Do sprawdzenia (6)', '2', '3', '4', '5', '6', 'i jeszcze 1']);
-    expect(titlesUnder('Do załatwienia (7)')).toHaveLength(7);
+    expect(titlesIn('todo')).toHaveLength(7);
   });
 
   test('sprawa po terminie jest wyróżniona w pasku i na liście, a termin dziś nie', () => {
@@ -52,12 +52,12 @@ describe('pasek', () => {
     ]);
     render(<App />);
     expect(bar().getAllByText('Po terminie: 20.12.2026')).toHaveLength(1);
-    const list = within(screen.getByRole('region', { name: 'Do załatwienia (1)' }));
+    const list = within(screen.getByRole('region', { name: 'Sprawy (2)' }));
     expect(list.getByText('Po terminie: 20.12.2026').tagName).toBe('STRONG');
-    expect(list.getByRole('listitem').textContent).toBe('PrądPilne · Po terminie: 20.12.2026 · KontoEdytujZamknij');
+    expect(list.getAllByRole('listitem')[0]?.textContent).toBe('PrądDo załatwienia Pilne · Po terminie: 20.12.2026 · KontoEdytujZamknij');
     const [first, second] = bar().getAllByRole('listitem');
-    expect(first?.textContent).toMatch(/^PrądDo załatwienia · Pilne · Po terminie: 20\.12\.2026 · Konto/);
-    expect(second?.textContent).toMatch(/^BankDługoterminowe · Termin: 24\.12\.2026/);
+    expect(first?.textContent).toMatch(/^PrądDo załatwienia Pilne · Po terminie: 20\.12\.2026 · Konto/);
+    expect(second?.textContent).toMatch(/^BankDługoterminowe Termin: 24\.12\.2026/);
   });
 });
 
@@ -108,7 +108,7 @@ describe('przegląd jednym kliknięciem', () => {
     expect(statusText()).toBe('Zamknięto „Auto”.');
     expect(queryBar()).toBeNull();
     click('Cofnij');
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Auto']);
+    expect(titlesIn('todo')).toEqual(['Auto']);
     expect(queryBar()).toBeNull();
   });
 
@@ -146,8 +146,8 @@ describe('przeniesienie do pełnego „Teraz”', () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     inBar('C');
     expect(setItem).toHaveBeenCalledTimes(1);
-    expect(titlesUnder('Teraz (5 z 5)')).toEqual(['A', 'B', 'D', 'E', 'Auto']);
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['C']);
+    expect(titlesIn('now')).toEqual(['A', 'B', 'D', 'E', 'Auto']);
+    expect(titlesIn('todo')).toEqual(['C']);
     expect(statusText()).toBe('Przeniesiono „Auto” do „Teraz”.');
   });
 
@@ -169,7 +169,7 @@ describe('przeniesienie do pełnego „Teraz”', () => {
     inBar('Przenieś do „Teraz”: Bank');
     expect(questions()).toHaveLength(1);
     inBar('A');
-    expect(titlesUnder('Teraz (5 z 5)')).toEqual(['B', 'C', 'D', 'E', 'Bank']);
+    expect(titlesIn('now')).toEqual(['B', 'C', 'D', 'E', 'Bank']);
 
     inBar('Przenieś do „Teraz”: Auto');
     inBar('Zostaw: Prąd');

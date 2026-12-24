@@ -10,23 +10,20 @@ export function formatDate(date: LocalDate): string {
 type Props = {
   item: Case;
   today: LocalDate;
-  /** Tam, gdzie miejsca nie widać z nagłówka. */
-  showStage?: boolean;
 };
 
-export function CaseDetails({ item, today, showStage = false }: Props) {
+export function CaseDetails({ item, today }: Props) {
   const note = item.note.trim();
   const parts: ReactNode[] = [];
-  if (showStage) parts.push(STAGE_NAMES[item.stage]);
   if (item.urgent) parts.push('Pilne');
   if (item.dueOn !== null) {
     const date = formatDate(item.dueOn);
     parts.push(isOverdue(item, today) ? <strong className="overdue">{`Po terminie: ${date}`}</strong> : `Termin: ${date}`);
   }
-  if (note !== '') parts.push(note);
-  if (parts.length === 0) return null;
+  if (note !== '') parts.push(<span className="note">{note}</span>);
   return (
     <div className="details">
+      <span className="stage">{STAGE_NAMES[item.stage]}</span>{' '}
       {parts.map((part, index) => (
         <Fragment key={index}>
           {index > 0 && ' · '}
