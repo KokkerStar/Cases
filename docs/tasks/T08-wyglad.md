@@ -1,6 +1,6 @@
 # T08: Wygląd według zasad Apple
 
-**Status:** approved (2026-12-24) · **Gałąź:** `t08-wyglad` · **Wykonawca:** Claude Code w trybie solo
+**Status:** done (2026-12-24, PR 23) · **Gałąź:** `t08-wyglad` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 
