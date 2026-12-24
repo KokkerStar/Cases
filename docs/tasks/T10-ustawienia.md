@@ -1,6 +1,6 @@
 # T10: „Status” i kopia pod kołem zębatym
 
-**Status:** approved (2026-12-24, PR 28) · **Gałąź:** `t10-ustawienia` · **Wykonawca:** Claude Code w trybie solo
+**Status:** done (2026-12-24, PR 29) · **Gałąź:** `t10-ustawienia` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 
