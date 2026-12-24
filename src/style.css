@@ -177,12 +177,16 @@ form.add > label {
   white-space: nowrap;
 }
 
+/* inline-block: znacznik schodzi do nowego wiersza w całości, a łamie się dopiero, gdy sam jest szerszy niż wiersz. */
 .stage {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
   padding: 0.0625rem 0.4375rem;
   border-radius: 0.375rem;
   background: var(--fill);
   font-size: 0.8125rem;
-  white-space: nowrap;
+  line-height: 1.4;
 }
 
 .list-head {

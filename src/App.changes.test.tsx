@@ -74,6 +74,18 @@ describe('edycja', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Raport roczny' }));
   });
 
+  test('zmiana miejsca zmienia znacznik i pozycję, a fokus zostaje na sprawie', () => {
+    saveCases([make('Auto'), make('Język', { stage: 'longterm' })]);
+    render(<App />);
+    const rows = () => screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows()).toEqual(['AutoDo załatwienia EdytujZamknij', 'JęzykDługoterminowe EdytujZamknij']);
+    click('Edytuj: Język');
+    pick('Teraz');
+    save();
+    expect(rows()).toEqual(['JęzykTeraz EdytujZamknij', 'AutoDo załatwienia EdytujZamknij']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Język' }));
+  });
+
   test('okno pokazuje obecne wartości, a wyczyszczony termin znika', () => {
     saveCases([make('Raport', { urgent: true, dueOn: '2027-01-15', note: 'Dla szefa' })]);
     render(<App />);
