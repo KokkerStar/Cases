@@ -112,7 +112,7 @@ export type CaseDraft = Pick<Case, 'title' | 'note' | 'stage' | 'urgent' | 'dueO
 export function editCase(current: Case, before: Case, draft: CaseDraft, today: LocalDate): Case {
   const title = draft.title.trim();
   const changes: Partial<CaseDraft> = {
-    ...(title !== before.title && { title }),
+    ...(title !== before.title.trim() && { title }),
     ...(draft.note !== before.note && { note: draft.note }),
     ...(draft.stage !== before.stage && { stage: draft.stage }),
     ...(draft.urgent !== before.urgent && { urgent: draft.urgent }),

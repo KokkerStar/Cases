@@ -1,30 +1,49 @@
 import { useEffect, useState } from 'react';
-import { createCase, hasRoomInNow, type Stage } from '../domain/case.ts';
+import {
+  closeCase,
+  createCase,
+  editCase,
+  makeRoomInNow,
+  toLocalDate,
+  type Case,
+  type CaseDraft,
+  type Stage,
+} from '../domain/case.ts';
 import { loadCases, saveCases, subscribeCases, type LoadResult } from '../storage/local.ts';
 
-export type AddResult =
-  | { ok: true }
-  | { ok: false; reason: 'empty' | 'now-full' | 'not-loaded' | 'invalid' | 'write-failed' };
+export type ChangeProblem = 'empty' | 'now-full' | 'gone' | 'not-loaded' | 'invalid' | 'write-failed';
+export type ChangeResult = { ok: true } | { ok: false; reason: ChangeProblem };
 
-export function useCases(): { loaded: LoadResult; add: (title: string, stage: Stage) => AddResult } {
+type Saved = { ok: true; cases: readonly Case[] } | { ok: false; reason: ChangeProblem };
+
+function replaceCase(cases: readonly Case[], changed: Case): Case[] {
+  return cases.map((item) => (item.id === changed.id ? changed : item));
+}
+
+export function useCases(): {
+  loaded: LoadResult;
+  add: (title: string, stage: Stage, postponeId: string | null) => ChangeResult;
+  edit: (before: Case, draft: CaseDraft, postponeId: string | null) => ChangeResult;
+  close: (id: string) => ChangeResult;
+} {
   const [loaded, setLoaded] = useState(loadCases);
 
   useEffect(() => subscribeCases(() => setLoaded(loadCases())), []);
 
-  function add(title: string, stage: Stage): AddResult {
-    if (title.trim() === '') return { ok: false, reason: 'empty' };
-
-    // Świeży odczyt, żeby nie skasować sprawy dodanej przed chwilą w innej karcie.
+  /** apply dostaje świeży odczyt, żeby nie skasować zmian z innej karty. Ta sama lista = nie ma czego zapisywać. */
+  function change(apply: (cases: readonly Case[]) => readonly Case[] | ChangeProblem): Saved {
     const current = loadCases();
     setLoaded(current);
     if (!current.ok) return { ok: false, reason: 'not-loaded' };
-    if (stage === 'now' && !hasRoomInNow(current.cases)) return { ok: false, reason: 'now-full' };
 
-    const cases = [...current.cases, createCase({ id: crypto.randomUUID(), title, stage, now: new Date() })];
+    const cases = apply(current.cases);
+    if (typeof cases === 'string') return { ok: false, reason: cases };
+    if (cases === current.cases) return { ok: true, cases };
+
     const saved = saveCases(cases);
     if (saved.ok) {
-      setLoaded({ ok: true, cases });
-      return saved;
+      setLoaded({ ok: true, cases: [...cases] });
+      return { ok: true, cases };
     }
     if (saved.reason === 'protected') {
       setLoaded(loadCases());
@@ -33,5 +52,38 @@ export function useCases(): { loaded: LoadResult; add: (title: string, stage: St
     return { ok: false, reason: saved.reason };
   }
 
-  return { loaded, add };
+  function add(title: string, stage: Stage, postponeId: string | null): ChangeResult {
+    if (title.trim() === '') return { ok: false, reason: 'empty' };
+    return change((cases) => {
+      const now = new Date();
+      const base = stage === 'now' ? makeRoomInNow(cases, postponeId, toLocalDate(now)) : cases;
+      if (base === null) return 'now-full';
+      return [...base, createCase({ id: crypto.randomUUID(), title, stage, now })];
+    });
+  }
+
+  function edit(before: Case, draft: CaseDraft, postponeId: string | null): ChangeResult {
+    if (draft.title.trim() === '') return { ok: false, reason: 'empty' };
+    return change((cases) => {
+      const current = cases.find((item) => item.id === before.id);
+      if (current === undefined || current.closedAt !== null) return 'gone';
+
+      const today = toLocalDate(new Date());
+      const edited = editCase(current, before, draft, today);
+      if (edited === current) return cases;
+      const entersNow = edited.stage === 'now' && current.stage !== 'now';
+      const base = entersNow ? makeRoomInNow(cases, postponeId, today) : cases;
+      return base === null ? 'now-full' : replaceCase(base, edited);
+    });
+  }
+
+  function close(id: string): ChangeResult {
+    return change((cases) => {
+      const item = cases.find((candidate) => candidate.id === id);
+      if (item === undefined || item.closedAt !== null) return 'gone';
+      return replaceCase(cases, closeCase(item, new Date()));
+    });
+  }
+
+  return { loaded, add, edit, close };
 }

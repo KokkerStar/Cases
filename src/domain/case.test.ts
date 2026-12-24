@@ -180,6 +180,8 @@ describe('editCase', () => {
   test('przycina tytuł, a same dodane spacje to nie zmiana', () => {
     expect(editCase(before, before, { ...before, title: ' Nowy ' }, TODAY).title).toBe('Nowy');
     expect(editCase(before, before, { ...before, title: ' a ' }, TODAY)).toBe(before);
+    const padded = { ...before, title: ' a ' };
+    expect(editCase(padded, padded, { ...padded }, TODAY)).toBe(padded);
   });
   test('usuwa termin', () => {
     const due = make('b', { dueOn: '2027-01-15' });

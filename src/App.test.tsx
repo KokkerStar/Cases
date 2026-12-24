@@ -1,29 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
-import type { Case } from './domain/case.ts';
 import { loadCases, saveCases, STORAGE_KEY } from './storage/local.ts';
-
-function make(title: string, changes: Partial<Case> = {}): Case {
-  return {
-    id: title,
-    title,
-    note: '',
-    stage: 'todo',
-    urgent: false,
-    dueOn: null,
-    reviewOn: '2027-01-10',
-    createdAt: '2026-12-01T10:00:00.000Z',
-    closedAt: null,
-    ...changes,
-  };
-}
-
-/** Teksty spraw pod nagłówkiem o dokładnie takiej treści, np. „Teraz (2 z 5)”. */
-function titlesUnder(heading: string): (string | null)[] {
-  const section = screen.getByRole('region', { name: heading });
-  return within(section).queryAllByRole('listitem').map((item) => item.textContent);
-}
+import { make, titlesUnder } from './test/helpers.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
