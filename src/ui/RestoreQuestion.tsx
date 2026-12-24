@@ -36,6 +36,11 @@ export function RestoreQuestion({ choice, onDownload, onRestore, onClose }: Prop
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
   }, []);
 
+  // Na niskim ekranie komunikat jest pod widoczną częścią okna.
+  useEffect(() => {
+    if (problem !== null && dialog.current) dialog.current.scrollTop = dialog.current.scrollHeight;
+  }, [problem, current]);
+
   function confirm() {
     if (current === null) return setProblem('write-failed');
     const result = onRestore(current.raw);
