@@ -1,6 +1,6 @@
 # T06: Kopia zapasowa spraw
 
-**Status:** approved (2026-12-24) · **Gałąź:** `t06-kopia-json` · **Wykonawca:** Claude Code w trybie solo
+**Status:** done (2026-12-24, PR 17) · **Gałąź:** `t06-kopia-json` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 
