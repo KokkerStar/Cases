@@ -15,6 +15,7 @@ import {
   selectAttention,
   selectClosed,
   selectNow,
+  selectOpen,
   selectStage,
   toLocalDate,
   type Case,
@@ -114,6 +115,33 @@ test('selectStage: otwarte sprawy z jednego miejsca, pilne, termin, wiek', () =>
   ];
   expect(ids(selectStage(cases, 'todo'))).toEqual(['pilna', 'termin', 'stara', 'nowa']);
   expect(ids(selectStage(cases, 'longterm'))).toEqual(['kiedyś']);
+});
+
+describe('selectOpen', () => {
+  test('„Teraz”, „Do załatwienia”, „Długoterminowe”, a w miejscu pilne i termin; bez zamkniętych', () => {
+    const cases = [
+      make('kiedyś', { stage: 'longterm' }),
+      make('kiedyś pilna', { stage: 'longterm', urgent: true, dueOn: '2026-12-25' }),
+      make('do załatwienia', { stage: 'todo' }),
+      make('do załatwienia z terminem', { stage: 'todo', dueOn: '2027-02-01' }),
+      make('zamknięta', { closedAt: '2026-12-20T10:00:00.000Z' }),
+      make('teraz'),
+      make('teraz pilna', { urgent: true }),
+    ];
+    expect(ids(selectOpen(cases))).toEqual([
+      'teraz pilna',
+      'teraz',
+      'do załatwienia z terminem',
+      'do załatwienia',
+      'kiedyś pilna',
+      'kiedyś',
+    ]);
+    expect(cases[0]?.id).toBe('kiedyś');
+  });
+  test('nadmiar w „Teraz” zostaje w całości', () => {
+    const six = ['1', '2', '3', '4', '5', '6'];
+    expect(ids(selectOpen(six.map((id) => make(id))))).toEqual(six);
+  });
 });
 
 describe('Teraz', () => {
