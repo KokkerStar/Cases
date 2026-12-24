@@ -1,10 +1,11 @@
 import type { Stage } from '../domain/case.ts';
 
-const PLACES: readonly { stage: Stage; name: string }[] = [
-  { stage: 'now', name: 'Teraz' },
-  { stage: 'todo', name: 'Do załatwienia' },
-  { stage: 'longterm', name: 'Długoterminowe' },
-];
+export const STAGE_NAMES: Record<Stage, string> = {
+  now: 'Teraz',
+  todo: 'Do załatwienia',
+  longterm: 'Długoterminowe',
+};
+const STAGES: readonly Stage[] = ['now', 'todo', 'longterm'];
 
 type Props = {
   value: Stage;
@@ -15,15 +16,10 @@ export function StageField({ value, onChange }: Props) {
   return (
     <fieldset>
       <legend>Miejsce</legend>
-      {PLACES.map((item) => (
-        <label key={item.stage}>
-          <input
-            type="radio"
-            name="stage"
-            checked={value === item.stage}
-            onChange={() => onChange(item.stage)}
-          />
-          {item.name}
+      {STAGES.map((stage) => (
+        <label key={stage}>
+          <input type="radio" name="stage" checked={value === stage} onChange={() => onChange(stage)} />
+          {STAGE_NAMES[stage]}
         </label>
       ))}
     </fieldset>

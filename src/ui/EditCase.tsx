@@ -1,18 +1,20 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
-import { NOW_LIMIT, type Case, type CaseDraft } from '../domain/case.ts';
+import type { Case, CaseDraft, Stage } from '../domain/case.ts';
+import { chosenToPostpone, PostponeQuestion } from './PostponeQuestion.tsx';
 import { StageField } from './StageField.tsx';
 import type { ChangeProblem, ChangeResult } from './useCases.ts';
 
 type Props = {
   /** Sprawa z chwili otwarcia okna. Późniejsze zmiany z innej karty jej nie podmieniają. */
   item: Case;
+  /** Sprawy z „Teraz”, z których można odłożyć jedną. */
+  nowCases: readonly Case[];
   onSave: (draft: CaseDraft, postponeId: string | null) => ChangeResult;
   onClose: () => void;
 };
 
-const MESSAGES: Record<ChangeProblem, string> = {
+const MESSAGES: Record<Exclude<ChangeProblem, 'now-full'>, string> = {
   empty: 'Wpisz treść sprawy.',
-  'now-full': `„Teraz” jest pełne (limit ${NOW_LIMIT}).`,
   gone: 'Tej sprawy nie ma już wśród otwartych. Zmiany są nadal w tym oknie, więc możesz je skopiować.',
   'not-loaded':
     'Nie udało się odczytać spraw, więc nic nie zapisano. Skopiuj zmiany i zamknij to okno, żeby zobaczyć przyczynę.',
@@ -21,7 +23,7 @@ const MESSAGES: Record<ChangeProblem, string> = {
     'Nie udało się zapisać zmian. Są nadal w tym oknie. Możliwe, że w przeglądarce brakuje miejsca.',
 };
 
-export function EditCase({ item, onSave, onClose }: Props) {
+export function EditCase({ item, nowCases, onSave, onClose }: Props) {
   const [draft, setDraft] = useState<CaseDraft>(item);
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -35,9 +37,14 @@ export function EditCase({ item, onSave, onClose }: Props) {
     setDraft({ ...draft, ...changes });
   }
 
+  function changeStage(stage: Stage) {
+    update({ stage });
+    if (problem === 'now-full') setProblem(null);
+  }
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    const result = onSave(draft, null);
+    const result = onSave(draft, chosenToPostpone(event));
     if (!result.ok) setProblem(result.reason);
   }
 
@@ -53,7 +60,7 @@ export function EditCase({ item, onSave, onClose }: Props) {
           value={draft.title}
           onChange={(event) => update({ title: event.target.value })}
         />
-        <StageField value={draft.stage} onChange={(stage) => update({ stage })} />
+        <StageField value={draft.stage} onChange={changeStage} />
         <label className="check">
           <input
             type="checkbox"
@@ -84,7 +91,8 @@ export function EditCase({ item, onSave, onClose }: Props) {
             Anuluj
           </button>
         </div>
-        {problem !== null && (
+        {problem === 'now-full' && <PostponeQuestion cases={nowCases} />}
+        {problem !== null && problem !== 'now-full' && (
           <p role="alert" className="problem">
             {MESSAGES[problem]}
           </p>

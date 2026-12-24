@@ -4,6 +4,7 @@ import {
   createCase,
   editCase,
   makeRoomInNow,
+  reopenCase,
   toLocalDate,
   type Case,
   type CaseDraft,
@@ -13,8 +14,7 @@ import { loadCases, saveCases, subscribeCases, type LoadResult } from '../storag
 
 export type ChangeProblem = 'empty' | 'now-full' | 'gone' | 'not-loaded' | 'invalid' | 'write-failed';
 export type ChangeResult = { ok: true } | { ok: false; reason: ChangeProblem };
-
-type Saved = { ok: true; cases: readonly Case[] } | { ok: false; reason: ChangeProblem };
+export type ReopenResult = { ok: true; stage: Stage } | { ok: false; reason: ChangeProblem };
 
 function replaceCase(cases: readonly Case[], changed: Case): Case[] {
   return cases.map((item) => (item.id === changed.id ? changed : item));
@@ -25,25 +25,26 @@ export function useCases(): {
   add: (title: string, stage: Stage, postponeId: string | null) => ChangeResult;
   edit: (before: Case, draft: CaseDraft, postponeId: string | null) => ChangeResult;
   close: (id: string) => ChangeResult;
+  reopen: (id: string) => ReopenResult;
 } {
   const [loaded, setLoaded] = useState(loadCases);
 
   useEffect(() => subscribeCases(() => setLoaded(loadCases())), []);
 
   /** apply dostaje świeży odczyt, żeby nie skasować zmian z innej karty. Ta sama lista = nie ma czego zapisywać. */
-  function change(apply: (cases: readonly Case[]) => readonly Case[] | ChangeProblem): Saved {
+  function change(apply: (cases: readonly Case[]) => readonly Case[] | ChangeProblem): ChangeResult {
     const current = loadCases();
     setLoaded(current);
     if (!current.ok) return { ok: false, reason: 'not-loaded' };
 
     const cases = apply(current.cases);
     if (typeof cases === 'string') return { ok: false, reason: cases };
-    if (cases === current.cases) return { ok: true, cases };
+    if (cases === current.cases) return { ok: true };
 
     const saved = saveCases(cases);
     if (saved.ok) {
       setLoaded({ ok: true, cases: [...cases] });
-      return { ok: true, cases };
+      return saved;
     }
     if (saved.reason === 'protected') {
       setLoaded(loadCases());
@@ -85,5 +86,17 @@ export function useCases(): {
     });
   }
 
-  return { loaded, add, edit, close };
+  function reopen(id: string): ReopenResult {
+    let stage: Stage = 'todo';
+    const result = change((cases) => {
+      const item = cases.find((candidate) => candidate.id === id);
+      if (item === undefined || item.closedAt === null) return 'gone';
+      const reopened = reopenCase(cases, item, toLocalDate(new Date()));
+      stage = reopened.stage;
+      return replaceCase(cases, reopened);
+    });
+    return result.ok ? { ok: true, stage } : result;
+  }
+
+  return { loaded, add, edit, close, reopen };
 }

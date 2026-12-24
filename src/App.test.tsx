@@ -21,7 +21,7 @@ describe('listy', () => {
     ]);
   });
 
-  test('sprawy są pod swoim nagłówkiem, a zamkniętej nie widać', () => {
+  test('sprawy są pod swoim nagłówkiem, a zamknięta jest w zwiniętej sekcji', () => {
     saveCases([
       make('Raport', { stage: 'now' }),
       make('Auto'),
@@ -33,7 +33,7 @@ describe('listy', () => {
     expect(titlesUnder('Teraz (1 z 5)')).toEqual(['Raport']);
     expect(titlesUnder('Do załatwienia (2)')).toEqual(['Bank', 'Auto']);
     expect(titlesUnder('Długoterminowe (1)')).toEqual(['Język']);
-    expect(screen.queryByText('Zamknięta')).toBeNull();
+    expect(screen.getByText('Zamknięta').closest('details')?.open).toBe(false);
     expect(screen.queryByText('Nie masz jeszcze żadnych spraw.')).toBeNull();
   });
 
@@ -85,12 +85,14 @@ describe('dodawanie', () => {
     expect(savedTitles()).toEqual([]);
   });
 
-  test('szósta sprawa w „Teraz”: odmowa, tekst i wybór zostają', () => {
+  test('szósta sprawa w „Teraz”: pytanie, tekst i wybór zostają', () => {
     const five = ['1', '2', '3', '4', '5'];
     saveCases(five.map((title) => make(title, { stage: 'now' })));
     render(<App />);
     add('Szósta', 'Teraz');
-    expect(alertText()).toBe('„Teraz” jest pełne (limit 5). Wybierz inne miejsce.');
+    expect(alertText()).toBe(
+      '„Teraz” jest pełne (limit 5). Którą sprawę odłożyć do „Do załatwienia”?',
+    );
     expect(field().value).toBe('Szósta');
     expect(place('Teraz').checked).toBe(true);
     expect(savedTitles()).toEqual(five);
