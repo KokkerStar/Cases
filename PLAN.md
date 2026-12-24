@@ -1,6 +1,6 @@
 # PLAN: Cases
 
-Stan na 2026-12-24. Decyzje D1–D6 Człowiek zaakceptował 2026-12-24.
+Stan na 2026-12-24. Decyzje D1–D7 Człowiek zaakceptował 2026-12-24.
 
 ## Cel
 
@@ -61,6 +61,12 @@ React 19, Vite 8, Vitest 5, ESLint 10, Node 24. **TypeScript zostaje na 6.0**, b
 - Piszemy go sami, bo `vite-plugin-pwa` domyślnie podaje najpierw starą wersję. Nazwy i miejsca pliku nie zmieniamy: tylko pod tym adresem urządzenia szukają poprawki.
 - Strony jednego konta dzielą `localStorage` i pamięć plików. Cases używa tylko `cases.*` i `cases-offline-*`, a Menu `menu.*` i `menu-*`. Pod tym kontem publikujemy tylko własny, zaufany kod.
 
+### D7. Spokojny wygląd, krótki ruch (`approved`)
+
+- Karty na szarym tle i jeden wyróżniony przycisk w formularzu lub oknie. Kolory są zmiennymi na początku `src/style.css`, osobno dla jasnego i ciemnego motywu.
+- Ruch pokazuje tylko naciśnięcie oraz pojawienie się okna i komunikatu. Nie blokuje klikania i ustępuje ustawieniu „ogranicz ruch”.
+- Bez gestów przeciągania i bez biblioteki animacji, dopóki nie pojawi się coś, co naprawdę się przesuwa.
+
 ## Model danych
 
 Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i kopii oraz reguły kontroli danych są w `src/storage/format.ts`, a dostęp do `localStorage` w `src/storage/local.ts`.
@@ -85,5 +91,6 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i kopii oraz regu�
 | T05 | Do sprawdzenia, [spec](docs/tasks/T05-do-sprawdzenia.md) | Pasek i przegląd jednym kliknięciem | ✅ tak |
 | T06 | Kopia JSON, [spec](docs/tasks/T06-kopia-json.md) | Eksport, import, przypomnienie o kopii | ⚠️ tak, ale Człowiek robi próbę na kopii danych, bo błąd kasuje dane |
 | T07 | Publikacja i praca offline, [spec](docs/tasks/T07-publikacja-i-offline.md) | Adres w sieci, ikona, działanie bez internetu | ⚠️ tak, ale Człowiek włącza Pages i sprawdza telefon |
+| T08 | Wygląd, [spec](docs/tasks/T08-wyglad.md) | Karty, przełącznik miejsca, krótki ruch | ✅ tak, wygląd ocenia Człowiek |
 
 **Codzienne używanie zaczyna się po T06**, gdy istnieje kopia zapasowa. Brak Antigravity niczego nie blokuje. Traci się niezależnego autora kodu, dlatego zadania są małe, a diff przegląda Człowiek.

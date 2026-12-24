@@ -16,12 +16,14 @@ export function StageField({ value, onChange }: Props) {
   return (
     <fieldset>
       <legend>Miejsce</legend>
-      {STAGES.map((stage) => (
-        <label key={stage}>
-          <input type="radio" name="stage" checked={value === stage} onChange={() => onChange(stage)} />
-          {STAGE_NAMES[stage]}
-        </label>
-      ))}
+      <div className="segments">
+        {STAGES.map((stage) => (
+          <label key={stage}>
+            <input type="radio" name="stage" checked={value === stage} onChange={() => onChange(stage)} />
+            {STAGE_NAMES[stage]}
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }
