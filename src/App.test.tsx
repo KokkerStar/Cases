@@ -22,6 +22,7 @@ describe('listy', () => {
       'Teraz (0 z 5)',
       'Do załatwienia (0)',
       'Długoterminowe (0)',
+      'Kopia zapasowa',
     ]);
   });
 
@@ -122,9 +123,9 @@ describe('dodawanie', () => {
 });
 
 const CORRUPT_TEXT =
-  'Nie udało się odczytać spraw, bo zapisane dane są uszkodzone. Aplikacja niczego nie zmieniła. Pobierz dane, żeby ich nie stracić.';
+  'Nie udało się odczytać spraw, bo zapisane dane są uszkodzone. Aplikacja niczego nie zmieniła. Pobierz dane, żeby ich nie stracić, a potem wczytaj kopię na dole strony.';
 const NEWER_TEXT =
-  'Te sprawy zapisała nowsza wersja Cases. Odśwież stronę. Jeśli to nie pomoże, pobierz dane.';
+  'Te sprawy zapisała nowsza wersja Cases. Odśwież stronę. Jeśli to nie pomoże, pobierz dane i wczytaj kopię na dole strony.';
 
 describe('problemy z odczytem', () => {
   test.each([
@@ -139,7 +140,7 @@ describe('problemy z odczytem', () => {
     });
     render(<App />);
     expect(alertText()).toBe(text);
-    expect(screen.queryAllByRole('region')).toEqual([]);
+    expect(screen.getAllByRole('region')).toEqual([screen.getByRole('region', { name: 'Kopia zapasowa' })]);
     expect(screen.queryByText('Nie masz jeszcze żadnych spraw.')).toBeNull();
     expect(addButton().disabled).toBe(true);
 

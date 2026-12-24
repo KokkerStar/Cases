@@ -108,6 +108,24 @@ button {
   -webkit-line-clamp: 2;
 }
 
+.reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.reminder p {
+  margin: 0;
+}
+
+.backup p {
+  margin: 0.25rem 0 0.5rem;
+}
+
 .move {
   display: flex;
   flex-wrap: wrap;
