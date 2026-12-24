@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
 import type { Case } from './domain/case.ts';
-import { loadCases, saveCases } from './storage/local.ts';
+import { loadCases, saveCases, STORAGE_KEY } from './storage/local.ts';
 
 function make(title: string, changes: Partial<Case> = {}): Case {
   return {
@@ -133,5 +133,79 @@ describe('dodawanie', () => {
     fireEvent.click(addButton());
     expect(titlesUnder('Do załatwienia (1)')).toEqual(['Ważna sprawa']);
     expect(alertText()).toBeUndefined();
+  });
+});
+
+const CORRUPT_TEXT =
+  'Nie udało się odczytać spraw, bo zapisane dane są uszkodzone. Aplikacja niczego nie zmieniła. Pobierz dane, żeby ich nie stracić.';
+const NEWER_TEXT =
+  'Te sprawy zapisała nowsza wersja Cases. Odśwież stronę. Jeśli to nie pomoże, pobierz dane.';
+
+describe('problemy z odczytem', () => {
+  test.each([
+    ['corrupt', '{"schemaVersion":1,"cases":[{"title":"Zażółć', CORRUPT_TEXT],
+    ['newer-version', '{"schemaVersion":2,"cases":[]}', NEWER_TEXT],
+  ])('%s: komunikat, bez list, a surową treść można pobrać', async (_reason, raw, text) => {
+    localStorage.setItem(STORAGE_KEY, raw);
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
+    const downloads: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(`${this.href} ${this.download}`);
+    });
+    render(<App />);
+    expect(alertText()).toBe(text);
+    expect(screen.queryAllByRole('region')).toEqual([]);
+    expect(screen.queryByText('Nie masz jeszcze żadnych spraw.')).toBeNull();
+    expect(addButton().disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pobierz dane' }));
+    expect(downloads).toEqual(['blob:test cases-surowe-dane.txt']);
+    const file = createObjectURL.mock.calls[0]?.[0];
+    if (!(file instanceof Blob)) throw new Error('Pobieranie nie dostało pliku');
+    expect(await file.text()).toBe(raw);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+  });
+
+  test('zablokowany zapis: wyjaśnienie bez przycisku pobierania', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('Zablokowane', 'SecurityError');
+    });
+    render(<App />);
+    expect(alertText()).toBe(
+      'Przeglądarka blokuje zapis danych tej strony. Zezwól na dane witryny w ustawieniach i odśwież stronę.',
+    );
+    expect(screen.queryByRole('button', { name: 'Pobierz dane' })).toBeNull();
+    expect(addButton().disabled).toBe(true);
+    vi.restoreAllMocks();
+  });
+
+  test('dane uszkodzone już po otwarciu: tekst zostaje, a uszkodzona treść jest nietknięta', () => {
+    render(<App />);
+    localStorage.setItem(STORAGE_KEY, '{');
+    add('Ważna sprawa');
+    expect(alertText()).toBe(CORRUPT_TEXT);
+    expect(field().value).toBe('Ważna sprawa');
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{');
+  });
+});
+
+describe('dwie karty', () => {
+  test('sprawa z drugiej karty pojawia się sama, a rozpoczęty tekst zostaje', () => {
+    render(<App />);
+    fireEvent.change(field(), { target: { value: 'Piszę wł' } });
+    saveCases([make('Z drugiej karty')]);
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
+    });
+    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Z drugiej karty']);
+    expect(field().value).toBe('Piszę wł');
+  });
+
+  test('dodanie nie kasuje sprawy, o której ta karta jeszcze nie wie', () => {
+    render(<App />);
+    saveCases([make('Z drugiej karty')]);
+    add('Moja');
+    expect(savedTitles()).toEqual(['Z drugiej karty', 'Moja']);
+    expect(titlesUnder('Do załatwienia (2)')).toEqual(['Z drugiej karty', 'Moja']);
   });
 });

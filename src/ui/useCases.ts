@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createCase, hasRoomInNow, type Stage } from '../domain/case.ts';
-import { loadCases, saveCases, type LoadResult } from '../storage/local.ts';
+import { loadCases, saveCases, subscribeCases, type LoadResult } from '../storage/local.ts';
 
 export type AddResult =
   | { ok: true }
@@ -8,6 +8,8 @@ export type AddResult =
 
 export function useCases(): { loaded: LoadResult; add: (title: string, stage: Stage) => AddResult } {
   const [loaded, setLoaded] = useState(loadCases);
+
+  useEffect(() => subscribeCases(() => setLoaded(loadCases())), []);
 
   function add(title: string, stage: Stage): AddResult {
     if (title.trim() === '') return { ok: false, reason: 'empty' };

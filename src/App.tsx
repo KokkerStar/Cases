@@ -1,6 +1,7 @@
 import { NOW_LIMIT, selectStage } from './domain/case.ts';
 import { AddCase } from './ui/AddCase.tsx';
 import { CaseList } from './ui/CaseList.tsx';
+import { LoadProblem } from './ui/LoadProblem.tsx';
 import { useCases } from './ui/useCases.ts';
 
 export function App() {
@@ -8,6 +9,7 @@ export function App() {
   return (
     <main>
       <h1>Cases</h1>
+      {!loaded.ok && <LoadProblem failure={loaded} />}
       <AddCase disabled={!loaded.ok} onAdd={add} />
       {loaded.ok && (
         <>
