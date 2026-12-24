@@ -1,6 +1,6 @@
 # T07: Publikacja i praca offline
 
-**Status:** approved (2026-12-24) · **Gałąź:** `t07-publikacja-i-offline` · **Wykonawca:** Claude Code w trybie solo
+**Status:** done (2026-12-24, PR 20) · **Gałąź:** `t07-publikacja-i-offline` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 
