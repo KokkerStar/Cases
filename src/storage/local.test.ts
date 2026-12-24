@@ -1,6 +1,17 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Case } from '../domain/case.ts';
-import { loadCases, saveCases, STORAGE_KEY, subscribeCases } from './local.ts';
+import {
+  BACKUP_KEY,
+  loadCases,
+  loadLastBackup,
+  readRaw,
+  replaceCases,
+  saveCases,
+  saveLastBackup,
+  STORAGE_KEY,
+  subscribeCases,
+  undoReplace,
+} from './local.ts';
 
 const ITEM: Case = {
   id: 'a',
@@ -83,6 +94,8 @@ describe('zmiany z innej karty', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     notify(null);
     expect(onChange).toHaveBeenCalledTimes(2);
+    notify(BACKUP_KEY);
+    expect(onChange).toHaveBeenCalledTimes(3);
     stop();
   });
   test('po zakończeniu nasłuchu nic nie woła', () => {
@@ -91,4 +104,77 @@ describe('zmiany z innej karty', () => {
     notify(STORAGE_KEY);
     expect(onChange).not.toHaveBeenCalled();
   });
+});
+
+describe('zastąpienie kopią i cofnięcie', () => {
+  test.each([
+    ['poprawne dane', '{"schemaVersion":1,"cases":[]}'],
+    ['uszkodzone dane', '{"schemaVersion":1,"cases":[{"title":"urwa'],
+    ['pusty tekst', ''],
+    ['nowsza wersja', '{"schemaVersion":2,"cases":[]}'],
+    ['brak danych', null],
+  ])('%s: kopia je zastępuje, a cofnięcie przywraca co do znaku', (_name, before) => {
+    if (before !== null) localStorage.setItem(STORAGE_KEY, before);
+    expect(readRaw()).toEqual({ ok: true, text: before });
+
+    const result = replaceCases([ITEM, OTHER], before);
+    expect(loadCases()).toEqual({ ok: true, cases: [ITEM, OTHER] });
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.previous).toBe(before);
+
+    expect(undoReplace(result.previous, result.written).ok).toBe(true);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(before);
+  });
+
+  test('inna karta zmieniła dane: ani zastąpienie, ani cofnięcie ich nie rusza', () => {
+    saveCases([ITEM]);
+    const seen = localStorage.getItem(STORAGE_KEY);
+    saveCases([ITEM, OTHER]);
+    expect(replaceCases([], seen)).toEqual({ ok: false, reason: 'changed' });
+    expect(replaceCases([], null)).toEqual({ ok: false, reason: 'changed' });
+    expect(undoReplace(null, seen)).toEqual({ ok: false, reason: 'changed' });
+    expect(loadCases()).toEqual({ ok: true, cases: [ITEM, OTHER] });
+  });
+
+  test('nie zapisuje kopii, której potem nie odczyta', () => {
+    localStorage.setItem(STORAGE_KEY, '{');
+    expect(replaceCases([ITEM, ITEM], '{')).toEqual({ ok: false, reason: 'invalid' });
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{');
+  });
+
+  test('brak miejsca: poprzednie dane zostają', () => {
+    localStorage.setItem(STORAGE_KEY, '{');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Brak miejsca', 'QuotaExceededError');
+    });
+    expect(replaceCases([ITEM], '{')).toEqual({ ok: false, reason: 'write-failed' });
+    expect(undoReplace('[]', '{')).toEqual({ ok: false, reason: 'write-failed' });
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{');
+  });
+});
+
+describe('data ostatniej kopii', () => {
+  test('zapisana wraca, a null ją usuwa', () => {
+    expect(loadLastBackup()).toBeNull();
+    saveLastBackup('2026-12-24T10:00:00.000Z');
+    expect(loadLastBackup()).toBe('2026-12-24T10:00:00.000Z');
+    saveLastBackup(null);
+    expect(loadLastBackup()).toBeNull();
+  });
+  test.each(['', 'wczoraj', '2026-12-24'])('zła wartość to brak daty: %j', (value) => {
+    localStorage.setItem(BACKUP_KEY, value);
+    expect(loadLastBackup()).toBeNull();
+  });
+});
+
+test('zablokowany dostęp: żadna funkcja kopii nie rzuca wyjątku', () => {
+  vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+    throw new DOMException('Zablokowane', 'SecurityError');
+  });
+  expect(readRaw()).toEqual({ ok: false });
+  expect(replaceCases([ITEM], null)).toEqual({ ok: false, reason: 'write-failed' });
+  expect(undoReplace(null, null)).toEqual({ ok: false, reason: 'write-failed' });
+  expect(loadLastBackup()).toBeNull();
+  expect(() => saveLastBackup('2026-12-24T10:00:00.000Z')).not.toThrow();
+  vi.restoreAllMocks();
 });

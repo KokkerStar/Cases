@@ -41,11 +41,13 @@ Przy szybkim dodawaniu podaje się tylko treść i miejsce. Po każdym dodaniu w
 ### D4. `localStorage` i kopia JSON (`approved`)
 
 - Klucz `cases.v1`, zawartość `{ "schemaVersion": 1, "cases": [...] }`. Kopia ma ten sam format i pole `exportedAt`.
-- Wczytanie kopii sprawdza cały plik, pokazuje liczbę spraw i dopiero po potwierdzeniu zastępuje dane. Przy błędzie obecne dane zostają.
+- Wczytanie kopii sprawdza cały plik i dopiero po potwierdzeniu zastępuje wszystkie sprawy. Okno podaje liczbę spraw w kopii i w aplikacji oraz ile obecnych spraw zniknie. Przy błędzie obecne dane zostają.
+- „Cofnij” po wczytaniu przywraca poprzednie dane co do znaku, do następnej czynności lub odświeżenia strony. Gdy dane w międzyczasie zmieniła inna karta, odmawia.
 - Jedna uszkodzona sprawa blokuje odczyt całości. Pominięta po cichu zniknęłaby na zawsze przy następnym zapisie.
-- Zapis odmawia, gdy w przeglądarce leżą dane uszkodzone lub z nowszej wersji. Zastąpić je można tylko świadomie, kopią (T06).
+- Zapis odmawia, gdy w przeglądarce leżą dane uszkodzone lub z nowszej wersji. Zastąpić je można tylko świadomie, kopią: okno ostrzega i proponuje pobranie surowej treści.
 - IndexedDB odkładamy. Kilkaset krótkich spraw to ułamek limitu (około 5 MiB), a zapis jest prostszy i łatwiejszy do testowania. Wracamy do tematu przy załącznikach albo danych powyżej 1 MB.
-- Przeglądarka może usunąć dane: Safari robi to [po 7 dniach bez użycia](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria). Prosimy więc o trwały zapis (`navigator.storage.persist()`) i przypominamy o kopii, gdy ostatnia ma ponad 30 dni.
+- Przeglądarka może usunąć dane: Safari robi to [po 7 dniach bez użycia](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria). Prosimy więc o trwały zapis (`navigator.storage.persist()`) po pobraniu i po wczytaniu kopii, a odmowę opisuje jedno zdanie przy kopii.
+- O kopii przypominamy, gdy ostatnia ma ponad 30 dni, a bez żadnej kopii po 7 dniach od najstarszej sprawy. Datę trzyma osobny klucz `cases.lastBackup`. Oznacza kliknięcie „Pobierz kopię” albo wczytanie, bo przeglądarka nie mówi, czy plik się zapisał.
 
 ### D5. Środowisko (`approved`)
 
@@ -53,7 +55,7 @@ React 19, Vite 8, Vitest 5, ESLint 10, Node 24. **TypeScript zostaje na 6.0**, b
 
 ## Model danych
 
-Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i reguły kontroli danych są w `src/storage/format.ts`, a dostęp do `localStorage` w `src/storage/local.ts`.
+Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i kopii oraz reguły kontroli danych są w `src/storage/format.ts`, a dostęp do `localStorage` w `src/storage/local.ts`.
 
 ## Przypadki brzegowe
 
@@ -72,7 +74,7 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i reguły kontroli
 | T03 | Lista i dodawanie, [spec](docs/tasks/T03-lista-i-dodawanie.md) | Trzy miejsca, szybkie dodanie sprawy | ✅ tak, sprawdzenie w przeglądarce |
 | T04 | Edycja, przenoszenie, zamykanie, [spec](docs/tasks/T04-edycja-i-zamykanie.md) | Limit 5 i pytanie, co odłożyć | ✅ tak, wygodę ocenia Człowiek |
 | T05 | Do sprawdzenia, [spec](docs/tasks/T05-do-sprawdzenia.md) | Pasek i przegląd jednym kliknięciem | ✅ tak |
-| T06 | Kopia JSON | Eksport, import, przypomnienie o kopii | ⚠️ tak, ale Człowiek robi próbę na kopii danych, bo błąd kasuje dane |
+| T06 | Kopia JSON, [spec](docs/tasks/T06-kopia-json.md) | Eksport, import, przypomnienie o kopii | ⚠️ tak, ale Człowiek robi próbę na kopii danych, bo błąd kasuje dane |
 | T07 | Publikacja i praca offline | Adres w sieci, ikona, działanie bez internetu | ⚠️ po decyzji Człowieka o publicznym adresie |
 
 **Codzienne używanie zaczyna się po T06**, gdy istnieje kopia zapasowa. Brak Antigravity niczego nie blokuje. Traci się niezależnego autora kodu, dlatego zadania są małe, a diff przegląda Człowiek.

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Case } from '../domain/case.ts';
-import { parseCases, serializeCases } from './format.ts';
+import { parseBackup, parseCases, serializeBackup, serializeCases } from './format.ts';
 
 const OPEN: Case = {
   id: 'a',
@@ -87,5 +87,26 @@ describe('odrzucanie danych', () => {
   });
   test('powtórzone id', () => {
     expect(parseCases(file([OPEN, { ...CLOSED, id: OPEN.id }]))).toEqual(CORRUPT);
+  });
+});
+
+describe('kopia', () => {
+  const SAVED_AT = '2026-12-24T10:00:00.000Z';
+
+  test('sprawy i data zapisu wracają identyczne', () => {
+    const text = serializeBackup([OPEN, CLOSED], SAVED_AT);
+    expect(JSON.parse(text)).toEqual({ schemaVersion: 1, exportedAt: SAVED_AT, cases: [OPEN, CLOSED] });
+    expect(parseBackup(text)).toEqual({ ok: true, cases: [OPEN, CLOSED], exportedAt: SAVED_AT });
+  });
+  test('surowe dane bez daty zapisu też są kopią', () => {
+    expect(parseBackup(serializeCases([OPEN]))).toEqual({ ok: true, cases: [OPEN], exportedAt: null });
+  });
+  test.each(['', 5, null, '2026-12-24'])('zła data zapisu: %j', (exportedAt) => {
+    expect(parseBackup(file([OPEN], { exportedAt }))).toEqual(CORRUPT);
+  });
+  test('nowsza wersja, jedna zła sprawa i zwykły tekst są odrzucone', () => {
+    expect(parseBackup('{"schemaVersion":2,"exportedAt":7}')).toEqual({ ok: false, reason: 'newer-version' });
+    expect(parseBackup(file([OPEN, { ...CLOSED, title: '' }], { exportedAt: SAVED_AT }))).toEqual(CORRUPT);
+    expect(parseBackup('lista zakupów')).toEqual(CORRUPT);
   });
 });

@@ -21,7 +21,7 @@ function isStage(value: unknown): value is Stage {
 }
 
 /** Tylko dokładny format z toISOString(), bo sortowanie porównuje te znaczniki jako teksty. */
-function isTimestamp(value: unknown): value is string {
+export function isTimestamp(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const parsed = new Date(value);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString() === value;
@@ -70,4 +70,23 @@ export function parseCases(text: string): ParseResult {
 
 export function serializeCases(cases: readonly Case[]): string {
   return JSON.stringify({ schemaVersion: SCHEMA_VERSION, cases });
+}
+
+export type BackupResult =
+  /** exportedAt = null, gdy plik nie ma daty, np. naprawione ręcznie surowe dane. */
+  | { ok: true; cases: Case[]; exportedAt: string | null }
+  | { ok: false; reason: 'corrupt' | 'newer-version' };
+
+/** Te same reguły co parseCases, a do tego data zapisu, jeśli jest, musi być poprawna. */
+export function parseBackup(text: string): BackupResult {
+  const result = parseCases(text);
+  if (!result.ok) return result;
+  const data = parseJson(text);
+  const exportedAt = isRecord(data) ? data.exportedAt : undefined;
+  if (exportedAt === undefined) return { ...result, exportedAt: null };
+  return isTimestamp(exportedAt) ? { ...result, exportedAt } : { ok: false, reason: 'corrupt' };
+}
+
+export function serializeBackup(cases: readonly Case[], exportedAt: string): string {
+  return JSON.stringify({ schemaVersion: SCHEMA_VERSION, exportedAt, cases });
 }

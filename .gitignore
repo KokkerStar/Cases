@@ -3,3 +3,4 @@ dist/
 .env*
 *.local
 cases-kopia-*.json
+cases-surowe-dane*.txt

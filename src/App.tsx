@@ -10,20 +10,23 @@ import {
   type Stage,
 } from './domain/case.ts';
 import { AddCase } from './ui/AddCase.tsx';
+import { Backup, BackupReminderBar, RESTORE_BUTTON_ID, type BackupChoice } from './ui/Backup.tsx';
 import { CaseList, editButtonId } from './ui/CaseList.tsx';
 import { ClosedCases } from './ui/ClosedCases.tsx';
 import { EditCase } from './ui/EditCase.tsx';
 import { LoadProblem } from './ui/LoadProblem.tsx';
 import { Notice, type NoticeContent } from './ui/Notice.tsx';
+import { RestoreQuestion } from './ui/RestoreQuestion.tsx';
 import { ReviewBar } from './ui/ReviewBar.tsx';
-import { useCases, type ChangeProblem } from './ui/useCases.ts';
+import { useCases, type ChangeProblem, type UndoRestore } from './ui/useCases.ts';
 
 export function App() {
-  const { loaded, today, add, edit, keep, close, reopen } = useCases();
+  const { loaded, today, add, edit, keep, close, reopen, backup } = useCases();
   const [editing, setEditing] = useState<Case | null>(null);
+  const [restoring, setRestoring] = useState<BackupChoice | null>(null);
   const [notice, setNotice] = useState<NoticeContent | null>(null);
   /** Nowy obiekt = przenieś fokus po narysowaniu ekranu. */
-  const [focus, setFocus] = useState<{ on: 'notice' } | { on: 'case'; id: string } | null>(null);
+  const [focus, setFocus] = useState<{ on: 'notice' } | { on: 'case'; id: string } | { on: 'restore' } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const noticeBox = useRef<HTMLDivElement>(null);
 
@@ -32,6 +35,8 @@ export function App() {
     if (focus.on === 'notice') {
       // Komunikat jest przyklejony do góry okna, więc przewijanie tylko zgubiłoby miejsce na liście.
       noticeBox.current?.focus({ preventScroll: true });
+    } else if (focus.on === 'restore') {
+      document.getElementById(RESTORE_BUTTON_ID)?.focus();
     } else {
       (document.getElementById(editButtonId(focus.id)) ?? heading.current)?.focus();
     }
@@ -95,6 +100,30 @@ export function App() {
     setFocus({ on: 'case', id: item.id });
   }
 
+  function downloadBackup() {
+    const name = backup.download();
+    // Nieudany odczyt opisuje już LoadProblem.
+    setNotice(name === null ? null : { kind: 'downloaded', name });
+    setFocus({ on: 'notice' });
+  }
+
+  function restoreBackup(choice: BackupChoice, expected: string | null) {
+    const result = backup.restore(choice.cases, expected);
+    if (result.ok) {
+      setRestoring(null);
+      setNotice({ kind: 'restored', count: choice.cases.length, undo: result.undo });
+      setFocus({ on: 'notice' });
+    }
+    return result;
+  }
+
+  function undoRestore(step: UndoRestore) {
+    const result = backup.undo(step);
+    if (result.ok) setNotice({ kind: 'restore-undone' });
+    else setNotice({ kind: 'problem', reason: result.reason === 'changed' ? 'undo-changed' : 'undo-failed' });
+    setFocus({ on: 'notice' });
+  }
+
   const nowCases = loaded.ok ? selectNow(loaded.cases) : [];
   const closedCases = loaded.ok ? selectClosed(loaded.cases) : [];
   const actions = { today, onEdit: setEditing, onClose: closeItem };
@@ -105,7 +134,8 @@ export function App() {
       </h1>
       {!loaded.ok && <LoadProblem failure={loaded} />}
       <AddCase disabled={!loaded.ok} nowCases={nowCases} onAdd={addCase} />
-      <Notice ref={noticeBox} content={notice} onUndo={reopenItem} />
+      <Notice ref={noticeBox} content={notice} onUndo={reopenItem} onUndoRestore={undoRestore} />
+      <BackupReminderBar reminder={backup.reminder} onDownload={downloadBackup} />
       {loaded.ok && (
         <>
           <ReviewBar
@@ -125,6 +155,29 @@ export function App() {
           <CaseList name="Długoterminowe" cases={selectStage(loaded.cases, 'longterm')} {...actions} />
           <ClosedCases cases={closedCases} onReopen={reopenItem} />
         </>
+      )}
+      <Backup
+        lastBackup={backup.lastBackup}
+        persisted={backup.persisted}
+        canDownload={loaded.ok && loaded.cases.length > 0}
+        canRestore={loaded.ok || loaded.reason !== 'unavailable'}
+        onDownload={downloadBackup}
+        onChoose={setRestoring}
+        onProblem={(reason) => {
+          setNotice({ kind: 'problem', reason });
+          setFocus({ on: 'notice' });
+        }}
+      />
+      {restoring !== null && (
+        <RestoreQuestion
+          choice={restoring}
+          onDownload={backup.download}
+          onRestore={(expected) => restoreBackup(restoring, expected)}
+          onClose={() => {
+            setRestoring(null);
+            setFocus({ on: 'restore' });
+          }}
+        />
       )}
       {editing !== null && (
         <EditCase
