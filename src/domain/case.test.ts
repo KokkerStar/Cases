@@ -6,7 +6,9 @@ import {
   editCase,
   hasRoomInNow,
   isLocalDate,
+  isOverdue,
   isReviewDue,
+  keepCase,
   makeRoomInNow,
   nextReview,
   reopenCase,
@@ -46,9 +48,18 @@ describe('daty', () => {
     expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
   });
   test('przegląd: 7 dni dla bieżących, 30 dla długoterminowych', () => {
-    expect(nextReview('now', TODAY)).toBe('2026-12-31');
-    expect(nextReview('todo', TODAY)).toBe('2026-12-31');
-    expect(nextReview('longterm', TODAY)).toBe('2027-01-23');
+    expect(nextReview({ stage: 'now', dueOn: null }, TODAY)).toBe('2026-12-31');
+    expect(nextReview({ stage: 'todo', dueOn: null }, TODAY)).toBe('2026-12-31');
+    expect(nextReview({ stage: 'longterm', dueOn: null }, TODAY)).toBe('2027-01-23');
+  });
+  test.each([
+    ['todo', '2027-01-04', '2026-12-31'],
+    ['todo', '2027-01-02', '2026-12-30'],
+    ['todo', '2026-12-28', '2026-12-25'],
+    ['todo', '2026-12-20', '2026-12-25'],
+    ['longterm', '2027-01-15', '2027-01-12'],
+  ] as const)('przegląd: %s z terminem %s wypada %s', (stage, dueOn, reviewOn) => {
+    expect(nextReview({ stage, dueOn }, TODAY)).toBe(reviewOn);
   });
 });
 
@@ -146,6 +157,37 @@ describe('Do sprawdzenia', () => {
     ];
     expect(selectAttention(cases, TODAY)).toEqual([]);
     expect(isReviewDue(cases[1]!, TODAY)).toBe(true);
+  });
+});
+
+describe('keepCase i termin', () => {
+  test('„Zostaw” zmienia tylko datę przeglądu', () => {
+    const item = make('a', { stage: 'todo', note: 'x', urgent: true, reviewOn: '2026-12-01' });
+    expect(keepCase(item, TODAY)).toEqual({ ...item, reviewOn: '2026-12-31' });
+  });
+  test('sprawa z bliskim terminem po „Zostaw” znika do jutra', () => {
+    const kept = keepCase(make('a', { stage: 'todo', dueOn: '2026-12-25' }), TODAY);
+    expect(selectAttention([kept], TODAY)).toEqual([]);
+    expect(selectAttention([kept], '2026-12-25')).toEqual([kept]);
+  });
+  test('sprawa z bliskim terminem, zapisana ze starą datą przeglądu, jest do sprawdzenia', () => {
+    const old = make('a', { stage: 'todo', dueOn: '2026-12-26', reviewOn: '2026-12-31' });
+    expect(selectAttention([old], TODAY)).toEqual([old]);
+  });
+  test('edycja, przywrócenie i odłożenie liczą przegląd z terminem', () => {
+    const before = make('a', { stage: 'longterm' });
+    expect(editCase(before, before, { ...before, dueOn: '2026-12-20' }, TODAY).reviewOn).toBe('2026-12-25');
+    const closed = make('b', { stage: 'todo', dueOn: '2026-12-20', closedAt: '2026-12-21T10:00:00.000Z' });
+    expect(reopenCase([closed], closed, TODAY).reviewOn).toBe('2026-12-25');
+    const now = make('c', { dueOn: '2026-12-20' });
+    expect(makeRoomInNow([now], 'c', TODAY)?.[0]).toMatchObject({ stage: 'todo', reviewOn: '2026-12-25' });
+  });
+  test('po terminie jest otwarta sprawa z terminem przed dziś', () => {
+    const overdue = (changes: Partial<Case>) => isOverdue(make('a', changes), TODAY);
+    expect(overdue({ dueOn: '2026-12-23' })).toBe(true);
+    expect(overdue({ dueOn: TODAY })).toBe(false);
+    expect(overdue({ dueOn: null })).toBe(false);
+    expect(overdue({ dueOn: '2026-12-23', closedAt: '2026-12-23T10:00:00.000Z' })).toBe(false);
   });
 });
 

@@ -68,7 +68,7 @@ describe('edycja', () => {
         urgent: true,
         dueOn: '2027-01-15',
         note: 'Dwie\nlinie',
-        reviewOn: '2027-01-23',
+        reviewOn: '2027-01-12',
       }),
     ]);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Raport roczny' }));
