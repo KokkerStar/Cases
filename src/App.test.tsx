@@ -1,29 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
-import type { Case } from './domain/case.ts';
 import { loadCases, saveCases, STORAGE_KEY } from './storage/local.ts';
-
-function make(title: string, changes: Partial<Case> = {}): Case {
-  return {
-    id: title,
-    title,
-    note: '',
-    stage: 'todo',
-    urgent: false,
-    dueOn: null,
-    reviewOn: '2027-01-10',
-    createdAt: '2026-12-01T10:00:00.000Z',
-    closedAt: null,
-    ...changes,
-  };
-}
-
-/** Teksty spraw pod nagłówkiem o dokładnie takiej treści, np. „Teraz (2 z 5)”. */
-function titlesUnder(heading: string): (string | null)[] {
-  const section = screen.getByRole('region', { name: heading });
-  return within(section).queryAllByRole('listitem').map((item) => item.textContent);
-}
+import { make, titlesUnder } from './test/helpers.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -42,7 +21,7 @@ describe('listy', () => {
     ]);
   });
 
-  test('sprawy są pod swoim nagłówkiem, a zamkniętej nie widać', () => {
+  test('sprawy są pod swoim nagłówkiem, a zamknięta jest w zwiniętej sekcji', () => {
     saveCases([
       make('Raport', { stage: 'now' }),
       make('Auto'),
@@ -54,7 +33,7 @@ describe('listy', () => {
     expect(titlesUnder('Teraz (1 z 5)')).toEqual(['Raport']);
     expect(titlesUnder('Do załatwienia (2)')).toEqual(['Bank', 'Auto']);
     expect(titlesUnder('Długoterminowe (1)')).toEqual(['Język']);
-    expect(screen.queryByText('Zamknięta')).toBeNull();
+    expect(screen.getByText('Zamknięta').closest('details')?.open).toBe(false);
     expect(screen.queryByText('Nie masz jeszcze żadnych spraw.')).toBeNull();
   });
 
@@ -106,12 +85,14 @@ describe('dodawanie', () => {
     expect(savedTitles()).toEqual([]);
   });
 
-  test('szósta sprawa w „Teraz”: odmowa, tekst i wybór zostają', () => {
+  test('szósta sprawa w „Teraz”: pytanie, tekst i wybór zostają', () => {
     const five = ['1', '2', '3', '4', '5'];
     saveCases(five.map((title) => make(title, { stage: 'now' })));
     render(<App />);
     add('Szósta', 'Teraz');
-    expect(alertText()).toBe('„Teraz” jest pełne (limit 5). Wybierz inne miejsce.');
+    expect(alertText()).toBe(
+      '„Teraz” jest pełne (limit 5). Którą sprawę odłożyć do „Do załatwienia”?',
+    );
     expect(field().value).toBe('Szósta');
     expect(place('Teraz').checked).toBe(true);
     expect(savedTitles()).toEqual(five);

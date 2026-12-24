@@ -1,45 +1,48 @@
 import { useId, useRef, useState, type SubmitEvent } from 'react';
-import { NOW_LIMIT, type Stage } from '../domain/case.ts';
-import type { AddResult } from './useCases.ts';
+import type { Case, Stage } from '../domain/case.ts';
+import { chosenToPostpone, PostponeQuestion } from './PostponeQuestion.tsx';
+import { StageField } from './StageField.tsx';
+import type { ChangeProblem, ChangeResult } from './useCases.ts';
 
 type Props = {
   disabled: boolean;
-  onAdd: (title: string, stage: Stage) => AddResult;
+  /** Sprawy z „Teraz”, z których można odłożyć jedną. */
+  nowCases: readonly Case[];
+  onAdd: (title: string, stage: Stage, postponeId: string | null) => ChangeResult;
 };
-type Problem = Extract<AddResult, { ok: false }>['reason'];
 
-const PLACES: readonly { stage: Stage; name: string }[] = [
-  { stage: 'now', name: 'Teraz' },
-  { stage: 'todo', name: 'Do załatwienia' },
-  { stage: 'longterm', name: 'Długoterminowe' },
-];
-
-/** null: ten problem opisuje już LoadProblem. */
-const MESSAGES: Record<Problem, string | null> = {
+/** null: ten problem opisuje już coś innego (LoadProblem, PostponeQuestion) albo nie zdarza się przy dodawaniu. */
+const MESSAGES: Record<ChangeProblem, string | null> = {
   empty: 'Wpisz, co trzeba zrobić.',
-  'now-full': `„Teraz” jest pełne (limit ${NOW_LIMIT}). Wybierz inne miejsce.`,
+  'now-full': null,
+  gone: null,
   'not-loaded': null,
   invalid: 'Nie udało się zapisać sprawy przez błąd aplikacji. Tekst został w polu.',
   'write-failed':
     'Nie udało się zapisać sprawy. Tekst został w polu. Możliwe, że w przeglądarce brakuje miejsca.',
 };
 
-export function AddCase({ disabled, onAdd }: Props) {
+export function AddCase({ disabled, nowCases, onAdd }: Props) {
   const [title, setTitle] = useState('');
   const [stage, setStage] = useState<Stage>('todo');
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [problem, setProblem] = useState<ChangeProblem | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const fieldId = useId();
   const message = problem === null ? null : MESSAGES[problem];
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    const result = onAdd(title, stage);
+    const result = onAdd(title, stage, chosenToPostpone(event));
     setProblem(result.ok ? null : result.reason);
     if (!result.ok) return;
     setTitle('');
     setStage('todo');
     field.current?.focus();
+  }
+
+  function changeStage(next: Stage) {
+    setStage(next);
+    if (problem === 'now-full') setProblem(null);
   }
 
   return (
@@ -58,20 +61,8 @@ export function AddCase({ disabled, onAdd }: Props) {
           Dodaj
         </button>
       </div>
-      <fieldset>
-        <legend>Miejsce</legend>
-        {PLACES.map((item) => (
-          <label key={item.stage}>
-            <input
-              type="radio"
-              name="stage"
-              checked={stage === item.stage}
-              onChange={() => setStage(item.stage)}
-            />
-            {item.name}
-          </label>
-        ))}
-      </fieldset>
+      <StageField value={stage} onChange={changeStage} />
+      {problem === 'now-full' && <PostponeQuestion cases={nowCases} />}
       {message !== null && (
         <p role="alert" className="problem">
           {message}
