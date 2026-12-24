@@ -42,3 +42,13 @@ export function saveCases(cases: readonly Case[]): SaveResult {
     return { ok: false, reason: 'write-failed' };
   }
 }
+
+/** Woła onChange, gdy inna karta zmieni sprawy lub wyczyści dane. Zwraca funkcję, która kończy nasłuch. */
+export function subscribeCases(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    // key === null oznacza, że wyczyszczono cały localStorage.
+    if (event.key === STORAGE_KEY || event.key === null) onChange();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+}

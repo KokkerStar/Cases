@@ -20,11 +20,13 @@ Kalendarz pilnuje rzeczy z godziną. Cases pilnuje całej reszty: spraw na teraz
 
 „Pilne” to znacznik, a nie czwarta lista, bo pilna może być sprawa z każdego miejsca. Zamknięcie zapisuje datę `closedAt`, więc sprawę da się przywrócić. Osobny status „w trakcie” odrzucamy: znaczyłby to samo co „Teraz”.
 
+Przy szybkim dodawaniu podaje się tylko treść i miejsce. Po każdym dodaniu wybór wraca do „Do załatwienia”. Pilność, termin i notatkę ustawia się w edycji (T04).
+
 ### D2. Najwyżej 5 spraw w „Teraz” (`approved`)
 
-- Przy próbie dodania szóstej aplikacja pyta, którą odłożyć do „Do załatwienia”. Pilna sprawa też się liczy.
-- Kolejność: pilne, najbliższy termin, najstarsze. Nie ma ręcznych priorytetów 1–5.
-- Aplikacja niczego nie ukrywa. Obok pozostałych list stoi liczba spraw, a nadmiar po wczytaniu kopii jest widoczny.
+- Przy próbie dodania szóstej aplikacja pyta, którą odłożyć do „Do załatwienia”. Pilna sprawa też się liczy. Do T04 aplikacja prosi tylko o wybranie innego miejsca.
+- Kolejność: pilne, najbliższy termin, najstarsze. Obowiązuje na wszystkich listach. Nie ma ręcznych priorytetów 1–5.
+- Aplikacja niczego nie ukrywa, a wszystkie trzy listy są zawsze rozwinięte. Obok pozostałych list stoi liczba spraw, a nadmiar po wczytaniu kopii jest widoczny.
 
 ### D3. Każda otwarta sprawa ma datę przeglądu (`approved`)
 
@@ -55,7 +57,7 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i reguły kontroli
 - Uszkodzone dane w `localStorage`: komunikat i możliwość pobrania surowej treści. Aplikacja ich nie nadpisuje.
 - Brak miejsca lub zablokowany zapis: komunikat, a wpisany tekst zostaje na ekranie.
 - Dwie otwarte karty: druga odświeża dane po zdarzeniu `storage`.
-- Zmiana dnia przy otwartej aplikacji: dzisiejsza data odświeża się po powrocie do okna.
+- Zmiana dnia przy otwartej aplikacji: dzisiejsza data odświeża się po powrocie do okna (T05). Nowa sprawa zawsze bierze datę z zegara w chwili dodania.
 - Kopia z nowszą `schemaVersion`: odmowa z wyjaśnieniem.
 
 ## Etapy MVP
@@ -64,7 +66,7 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i reguły kontroli
 |---|---------|-------|----------------------|
 | T01 | Szkielet i CI, [spec](docs/tasks/T01-szkielet.md) | Pusta aplikacja, testy, CI | ✅ tak, brak danych użytkownika |
 | T02 | Model i zapis, [spec](docs/tasks/T02-model-i-zapis.md) | Typy, filtry, `localStorage` z kontrolą danych | ✅ tak, czysta logika z testami |
-| T03 | Lista i dodawanie | Trzy miejsca, szybkie dodanie sprawy | ✅ tak, sprawdzenie w przeglądarce |
+| T03 | Lista i dodawanie, [spec](docs/tasks/T03-lista-i-dodawanie.md) | Trzy miejsca, szybkie dodanie sprawy | ✅ tak, sprawdzenie w przeglądarce |
 | T04 | Edycja, przenoszenie, zamykanie | Limit 5 i pytanie, co odłożyć | ✅ tak, wygodę ocenia Człowiek |
 | T05 | Do sprawdzenia | Pasek i przegląd jednym kliknięciem | ✅ tak |
 | T06 | Kopia JSON | Eksport, import, przypomnienie o kopii | ⚠️ tak, ale Człowiek robi próbę na kopii danych, bo błąd kasuje dane |

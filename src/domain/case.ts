@@ -31,6 +31,14 @@ export function isLocalDate(value: unknown): value is LocalDate {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+/** Dzień w strefie użytkownika, nie w UTC. */
+export function toLocalDate(moment: Date): LocalDate {
+  const year = String(moment.getFullYear()).padStart(4, '0');
+  const month = String(moment.getMonth() + 1).padStart(2, '0');
+  const day = String(moment.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function addDays(date: LocalDate, days: number): LocalDate {
   const result = new Date(`${date}T00:00:00Z`);
   result.setUTCDate(result.getUTCDate() + days);
@@ -39,6 +47,21 @@ export function addDays(date: LocalDate, days: number): LocalDate {
 
 export function nextReview(stage: Stage, today: LocalDate): LocalDate {
   return addDays(today, REVIEW_AFTER_DAYS[stage]);
+}
+
+export function createCase(input: { id: string; title: string; stage: Stage; now: Date }): Case {
+  const { id, title, stage, now } = input;
+  return {
+    id,
+    title: title.trim(),
+    note: '',
+    stage,
+    urgent: false,
+    dueOn: null,
+    reviewOn: nextReview(stage, toLocalDate(now)),
+    createdAt: now.toISOString(),
+    closedAt: null,
+  };
 }
 
 export function isReviewDue(item: Case, today: LocalDate): boolean {
@@ -59,9 +82,13 @@ function byImportance(a: Case, b: Case): number {
   return a.createdAt < b.createdAt ? -1 : 1;
 }
 
-/** Lista „Teraz”. Nigdy nie ucina: import może wczytać więcej niż NOW_LIMIT spraw. */
+/** Otwarte sprawy z jednego miejsca. Nigdy nie ucina: import może wczytać do „Teraz” więcej niż NOW_LIMIT spraw. */
+export function selectStage(cases: readonly Case[], stage: Stage): Case[] {
+  return cases.filter((c) => c.closedAt === null && c.stage === stage).sort(byImportance);
+}
+
 export function selectNow(cases: readonly Case[]): Case[] {
-  return cases.filter((c) => c.closedAt === null && c.stage === 'now').sort(byImportance);
+  return selectStage(cases, 'now');
 }
 
 /** Pasek „Do sprawdzenia”: sprawy spoza „Teraz”, o których trzeba przypomnieć. */
