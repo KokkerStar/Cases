@@ -37,6 +37,8 @@ Kalendarz pilnuje rzeczy z godziną. Cases pilnuje całej reszty: spraw na teraz
 
 - Klucz `cases.v1`, zawartość `{ "schemaVersion": 1, "cases": [...] }`. Kopia ma ten sam format i pole `exportedAt`.
 - Wczytanie kopii sprawdza cały plik, pokazuje liczbę spraw i dopiero po potwierdzeniu zastępuje dane. Przy błędzie obecne dane zostają.
+- Jedna uszkodzona sprawa blokuje odczyt całości. Pominięta po cichu zniknęłaby na zawsze przy następnym zapisie.
+- Zapis odmawia, gdy w przeglądarce leżą dane uszkodzone lub z nowszej wersji. Zastąpić je można tylko świadomie, kopią (T06).
 - IndexedDB odkładamy. Kilkaset krótkich spraw to ułamek limitu (około 5 MiB), a zapis jest prostszy i łatwiejszy do testowania. Wracamy do tematu przy załącznikach albo danych powyżej 1 MB.
 - Przeglądarka może usunąć dane: Safari robi to [po 7 dniach bez użycia](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria). Prosimy więc o trwały zapis (`navigator.storage.persist()`) i przypominamy o kopii, gdy ostatnia ma ponad 30 dni.
 
@@ -46,7 +48,7 @@ React 19, Vite 8, Vitest 5, ESLint 10, Node 24. **TypeScript zostaje na 6.0**, b
 
 ## Model danych
 
-Typ `Case` i filtry są w szkicu `docs/szkice/case.ts`, z testami obok. Szkic przechodzi do `src/domain/` w T02.
+Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i reguły kontroli danych są w `src/storage/format.ts`, a dostęp do `localStorage` w `src/storage/local.ts`.
 
 ## Przypadki brzegowe
 
@@ -61,7 +63,7 @@ Typ `Case` i filtry są w szkicu `docs/szkice/case.ts`, z testami obok. Szkic pr
 | # | Zadanie | Efekt | Solo bez Antigravity |
 |---|---------|-------|----------------------|
 | T01 | Szkielet i CI, [spec](docs/tasks/T01-szkielet.md) | Pusta aplikacja, testy, CI | ✅ tak, brak danych użytkownika |
-| T02 | Model i zapis | Typy, filtry, `localStorage` z kontrolą danych | ✅ tak, czysta logika z testami |
+| T02 | Model i zapis, [spec](docs/tasks/T02-model-i-zapis.md) | Typy, filtry, `localStorage` z kontrolą danych | ✅ tak, czysta logika z testami |
 | T03 | Lista i dodawanie | Trzy miejsca, szybkie dodanie sprawy | ✅ tak, sprawdzenie w przeglądarce |
 | T04 | Edycja, przenoszenie, zamykanie | Limit 5 i pytanie, co odłożyć | ✅ tak, wygodę ocenia Człowiek |
 | T05 | Do sprawdzenia | Pasek i przegląd jednym kliknięciem | ✅ tak |
