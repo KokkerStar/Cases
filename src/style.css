@@ -70,16 +70,55 @@ button {
 /* Długa notatka nie rozpycha listy. Całość jest w edycji. */
 .details {
   overflow: hidden;
+  color: color-mix(in srgb, currentColor 80%, transparent);
   font-size: 0.875rem;
-  opacity: 0.8;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.overdue {
+  color: light-dark(#b3261e, #ff8a80);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.review {
+  margin-top: 1.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.review h2 {
+  margin-top: 0;
+}
+
+.review p {
+  margin: 0.5rem 0 0;
+}
+
+/* Miejsce i termin muszą być widoczne także na wąskim ekranie, więc dwie linie zamiast jednej. */
+.review .details {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.question {
+  flex-basis: 100%;
+  min-width: 0;
 }
 
 .actions button {

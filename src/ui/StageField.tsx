@@ -5,7 +5,7 @@ export const STAGE_NAMES: Record<Stage, string> = {
   todo: 'Do załatwienia',
   longterm: 'Długoterminowe',
 };
-const STAGES: readonly Stage[] = ['now', 'todo', 'longterm'];
+export const STAGES: readonly Stage[] = ['now', 'todo', 'longterm'];
 
 type Props = {
   value: Stage;
