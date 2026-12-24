@@ -1,6 +1,6 @@
 # T04: Edycja, przenoszenie i zamykanie spraw
 
-**Status:** proposed (2026-12-24) · **Gałąź:** `t04-edycja-i-zamykanie` · **Wykonawca:** Claude Code w trybie solo
+**Status:** approved (2026-12-24) · **Gałąź:** `t04-edycja-i-zamykanie` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 

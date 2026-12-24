@@ -4,6 +4,11 @@
   line-height: 1.5;
 }
 
+/* Fokus nie chowa się pod przyklejonym komunikatem. */
+html {
+  scroll-padding-top: 8rem;
+}
+
 body {
   margin: 0;
 }

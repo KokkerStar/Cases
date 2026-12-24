@@ -25,7 +25,9 @@ const MESSAGES: Record<Exclude<ChangeProblem, 'now-full'>, string> = {
 
 export function EditCase({ item, nowCases, onSave, onClose }: Props) {
   const [draft, setDraft] = useState<CaseDraft>(item);
-  const [problem, setProblem] = useState<ChangeProblem | null>(null);
+  /** Nowy obiekt po każdej nieudanej próbie, żeby komunikat znów wrócił w kadr. */
+  const [failure, setFailure] = useState<{ reason: ChangeProblem } | null>(null);
+  const problem = failure?.reason ?? null;
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
 
@@ -33,19 +35,24 @@ export function EditCase({ item, nowCases, onSave, onClose }: Props) {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
   }, []);
 
+  // Na niskim ekranie pytanie i komunikat są pod widoczną częścią okna.
+  useEffect(() => {
+    if (failure && dialog.current) dialog.current.scrollTop = dialog.current.scrollHeight;
+  }, [failure]);
+
   function update(changes: Partial<CaseDraft>) {
     setDraft({ ...draft, ...changes });
   }
 
   function changeStage(stage: Stage) {
     update({ stage });
-    if (problem === 'now-full') setProblem(null);
+    if (problem === 'now-full') setFailure(null);
   }
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
     const result = onSave(draft, chosenToPostpone(event));
-    if (!result.ok) setProblem(result.reason);
+    if (!result.ok) setFailure({ reason: result.reason });
   }
 
   return (
