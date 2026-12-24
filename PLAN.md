@@ -1,6 +1,6 @@
 # PLAN: Cases
 
-Stan na 2026-12-24. Decyzje D1–D5 Człowiek zaakceptował 2026-12-24.
+Stan na 2026-12-24. Decyzje D1–D6 Człowiek zaakceptował 2026-12-24.
 
 ## Cel
 
@@ -53,6 +53,14 @@ Przy szybkim dodawaniu podaje się tylko treść i miejsce. Po każdym dodaniu w
 
 React 19, Vite 8, Vitest 5, ESLint 10, Node 24. **TypeScript zostaje na 6.0**, bo `typescript-eslint` 8.77 nie obsługuje jeszcze 7.x. Bez biblioteki stanu i komponentów.
 
+### D6. GitHub Pages i praca bez internetu (`approved`)
+
+- Adres `https://kokkerstar.github.io/Cases/`. Publikuje go CI po każdym merge na `main`, gdy testy są zielone. Aplikację może otworzyć każdy, ale sprawy zostają w przeglądarce.
+- Każde urządzenie i każdy adres ma osobną listę. Przenosi się ją kopią z D4, która zastępuje całość.
+- `public/sw.js` najpierw pyta sieć, a zapisaną wersję podaje przy błędzie albo po 3 sekundach. Odświeżenie strony wystarcza więc, żeby dostać nową wersję. Nowa wersja zastępuje poprzednią dopiero, gdy pobrały się wszystkie jej pliki.
+- Piszemy go sami, bo `vite-plugin-pwa` domyślnie podaje najpierw starą wersję. Nazwy i miejsca pliku nie zmieniamy: tylko pod tym adresem urządzenia szukają poprawki.
+- Strony jednego konta dzielą `localStorage` i pamięć plików. Cases używa tylko `cases.*` i `cases-offline-*`, a Menu `menu.*` i `menu-*`. Pod tym kontem publikujemy tylko własny, zaufany kod.
+
 ## Model danych
 
 Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i kopii oraz reguły kontroli danych są w `src/storage/format.ts`, a dostęp do `localStorage` w `src/storage/local.ts`.
@@ -64,6 +72,7 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i kopii oraz regu�
 - Dwie otwarte karty: druga odświeża dane po zdarzeniu `storage`. Każda zmiana czyta zapis od nowa, a edycja zapisuje tylko zmienione pola.
 - Zmiana dnia przy otwartej aplikacji: dzisiejsza data odświeża się po powrocie do okna i przy każdej zmianie danych. Nowa sprawa zawsze bierze datę z zegara w chwili dodania.
 - Kopia z nowszą `schemaVersion`: odmowa z wyjaśnieniem.
+- Zapisana starsza wersja aplikacji i nowsze dane: zapis jest zablokowany, a komunikat ma przycisk „Odśwież stronę”.
 
 ## Etapy MVP
 
@@ -75,6 +84,6 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i kopii oraz regu�
 | T04 | Edycja, przenoszenie, zamykanie, [spec](docs/tasks/T04-edycja-i-zamykanie.md) | Limit 5 i pytanie, co odłożyć | ✅ tak, wygodę ocenia Człowiek |
 | T05 | Do sprawdzenia, [spec](docs/tasks/T05-do-sprawdzenia.md) | Pasek i przegląd jednym kliknięciem | ✅ tak |
 | T06 | Kopia JSON, [spec](docs/tasks/T06-kopia-json.md) | Eksport, import, przypomnienie o kopii | ⚠️ tak, ale Człowiek robi próbę na kopii danych, bo błąd kasuje dane |
-| T07 | Publikacja i praca offline | Adres w sieci, ikona, działanie bez internetu | ⚠️ po decyzji Człowieka o publicznym adresie |
+| T07 | Publikacja i praca offline, [spec](docs/tasks/T07-publikacja-i-offline.md) | Adres w sieci, ikona, działanie bez internetu | ⚠️ tak, ale Człowiek włącza Pages i sprawdza telefon |
 
 **Codzienne używanie zaczyna się po T06**, gdy istnieje kopia zapasowa. Brak Antigravity niczego nie blokuje. Traci się niezależnego autora kodu, dlatego zadania są małe, a diff przegląda Człowiek.

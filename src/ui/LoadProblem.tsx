@@ -16,6 +16,11 @@ export function LoadProblem({ failure }: { failure: Failure }) {
   return (
     <div className="problem">
       <p role="alert">{MESSAGES[failure.reason]}</p>
+      {failure.reason === 'newer-version' && (
+        <button type="button" onClick={() => window.location.reload()}>
+          Odśwież stronę
+        </button>
+      )}{' '}
       {failure.reason !== 'unavailable' && (
         <button type="button" onClick={() => downloadRaw(failure.raw)}>
           Pobierz dane
