@@ -9,7 +9,7 @@ import {
   type Stage,
 } from './domain/case.ts';
 import { AddCase } from './ui/AddCase.tsx';
-import { Backup, BackupReminderBar, RESTORE_BUTTON_ID, type BackupChoice } from './ui/Backup.tsx';
+import { Backup, BackupReminderBar, type BackupChoice } from './ui/Backup.tsx';
 import { CaseList, editButtonId } from './ui/CaseList.tsx';
 import { ClosedCases } from './ui/ClosedCases.tsx';
 import { EditCase } from './ui/EditCase.tsx';
@@ -17,16 +17,19 @@ import { LoadProblem } from './ui/LoadProblem.tsx';
 import { Notice, type NoticeContent } from './ui/Notice.tsx';
 import { RestoreQuestion } from './ui/RestoreQuestion.tsx';
 import { ReviewBar } from './ui/ReviewBar.tsx';
+import { Settings, SettingsButton } from './ui/Settings.tsx';
 import { useCases, type ChangeProblem, type UndoRestore } from './ui/useCases.ts';
 
 export function App() {
   const { loaded, today, add, edit, keep, close, reopen, backup } = useCases();
   const [editing, setEditing] = useState<Case | null>(null);
   const [restoring, setRestoring] = useState<BackupChoice | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [notice, setNotice] = useState<NoticeContent | null>(null);
   /** Nowy obiekt = przenieś fokus po narysowaniu ekranu. */
-  const [focus, setFocus] = useState<{ on: 'notice' } | { on: 'case'; id: string } | { on: 'restore' } | null>(null);
+  const [focus, setFocus] = useState<{ on: 'notice' } | { on: 'case'; id: string } | { on: 'settings' } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const noticeBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,8 +37,8 @@ export function App() {
     if (focus.on === 'notice') {
       // Komunikat jest przyklejony do góry okna, więc przewijanie tylko zgubiłoby miejsce na liście.
       noticeBox.current?.focus({ preventScroll: true });
-    } else if (focus.on === 'restore') {
-      document.getElementById(RESTORE_BUTTON_ID)?.focus();
+    } else if (focus.on === 'settings') {
+      settingsButton.current?.focus();
     } else {
       (document.getElementById(editButtonId(focus.id)) ?? heading.current)?.focus();
     }
@@ -101,6 +104,7 @@ export function App() {
 
   function downloadBackup() {
     const name = backup.download();
+    setSettingsOpen(false);
     // Nieudany odczyt opisuje już LoadProblem.
     setNotice(name === null ? null : { kind: 'downloaded', name });
     setFocus({ on: 'notice' });
@@ -128,9 +132,12 @@ export function App() {
   const actions = { today, onEdit: setEditing, onClose: closeItem };
   return (
     <main>
-      <h1 ref={heading} tabIndex={-1}>
-        Cases
-      </h1>
+      <header>
+        <h1 ref={heading} tabIndex={-1}>
+          Cases
+        </h1>
+        <SettingsButton ref={settingsButton} onClick={() => setSettingsOpen(true)} />
+      </header>
       {!loaded.ok && <LoadProblem failure={loaded} />}
       <AddCase disabled={!loaded.ok} nowCases={nowCases} onAdd={addCase} />
       <Notice ref={noticeBox} content={notice} onUndo={reopenItem} onUndoRestore={undoRestore} />
@@ -153,18 +160,31 @@ export function App() {
           <ClosedCases cases={closedCases} onReopen={reopenItem} />
         </>
       )}
-      <Backup
-        lastBackup={backup.lastBackup}
-        persisted={backup.persisted}
-        canDownload={loaded.ok && loaded.cases.length > 0}
-        canRestore={loaded.ok || loaded.reason !== 'unavailable'}
-        onDownload={downloadBackup}
-        onChoose={setRestoring}
-        onProblem={(reason) => {
-          setNotice({ kind: 'problem', reason });
-          setFocus({ on: 'notice' });
-        }}
-      />
+      {settingsOpen && (
+        <Settings
+          onClose={() => {
+            setSettingsOpen(false);
+            setFocus({ on: 'settings' });
+          }}
+        >
+          <Backup
+            lastBackup={backup.lastBackup}
+            persisted={backup.persisted}
+            canDownload={loaded.ok && loaded.cases.length > 0}
+            canRestore={loaded.ok || loaded.reason !== 'unavailable'}
+            onDownload={downloadBackup}
+            onChoose={(choice) => {
+              setSettingsOpen(false);
+              setRestoring(choice);
+            }}
+            onProblem={(reason) => {
+              setSettingsOpen(false);
+              setNotice({ kind: 'problem', reason });
+              setFocus({ on: 'notice' });
+            }}
+          />
+        </Settings>
+      )}
       {restoring !== null && (
         <RestoreQuestion
           choice={restoring}
@@ -172,7 +192,7 @@ export function App() {
           onRestore={(expected) => restoreBackup(restoring, expected)}
           onClose={() => {
             setRestoring(null);
-            setFocus({ on: 'restore' });
+            setFocus({ on: 'settings' });
           }}
         />
       )}

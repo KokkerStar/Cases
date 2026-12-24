@@ -30,7 +30,13 @@ afterEach(() => {
 
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
 const click = (name: string) => fireEvent.click(button(name));
-const section = () => within(screen.getByRole('region', { name: 'Kopia zapasowa' }));
+const settings = () => screen.queryByRole('dialog', { name: 'Ustawienia' });
+const openSettings = () => click('Ustawienia');
+/** Kopia jest tylko w ustawieniach, więc trzeba je najpierw otworzyć. */
+const section = () => {
+  const dialog = within(screen.getByRole('dialog', { name: 'Ustawienia' }));
+  return within(dialog.getByRole('region', { name: 'Kopia zapasowa' }));
+};
 const status = () => screen.getByRole('status').textContent;
 const alertText = () => screen.queryByRole('alert')?.textContent;
 const notice = () => screen.getByRole('status').parentElement;
@@ -42,6 +48,7 @@ function savedTitles() {
 }
 
 function choose(file: File) {
+  openSettings();
   fireEvent.change(screen.getByLabelText('Plik z kopią'), { target: { files: [file] } });
 }
 const backupFile = (cases: readonly Case[]) => new File([serializeBackup(cases, SAVED_AT)], 'kopia.json');
@@ -61,12 +68,27 @@ const CLOSED = { closedAt: '2026-12-20T10:00:00.000Z' };
 const OLD_REMINDER = 'Ostatnia kopia spraw ma ponad 30 dni.';
 const FIRST_REMINDER = 'Nie masz jeszcze kopii spraw.';
 
+describe('ustawienia', () => {
+  test('kopia jest dopiero w oknie, a „Zamknij” oddaje fokus', () => {
+    saveCases([make('Raport')]);
+    render(<App />);
+    expect(settings()).toBeNull();
+    expect(screen.queryByText('Kopia zapasowa')).toBeNull();
+    openSettings();
+    expect(section().getAllByRole('button').map((item) => item.textContent)).toEqual(['Pobierz kopię', 'Wczytaj kopię']);
+    click('Zamknij');
+    expect(settings()).toBeNull();
+    expect(document.activeElement).toBe(button('Ustawienia'));
+  });
+});
+
 describe('pobranie', () => {
   test('plik zawiera wszystkie sprawy, także zamkniętą i dodaną w innej karcie', async () => {
     saveCases([make('Raport')]);
     render(<App />);
     const all = [make('Raport'), make('Auto', CLOSED), make('Z drugiej karty')];
     saveCases(all);
+    openSettings();
     click('Pobierz kopię');
     expect(downloads.map(({ name }) => name)).toEqual(['cases-kopia-2026-12-24.json']);
     expect(parseBackup((await downloads[0]?.file.text()) ?? '')).toEqual({
@@ -77,6 +99,7 @@ describe('pobranie', () => {
     expect(status()).toBe(
       'Kopia trafiła do pobierania: cases-kopia-2026-12-24.json. Sprawdź, czy jest w folderze z pobranymi plikami.',
     );
+    expect(settings()).toBeNull();
     expect(document.activeElement).toBe(notice());
   });
 
@@ -84,10 +107,14 @@ describe('pobranie', () => {
     saveCases([make('Raport')]);
     render(<App />);
     expect(screen.getByText(FIRST_REMINDER)).toBeDefined();
+    expect(settings()).toBeNull();
+    openSettings();
     expect(section().getByText('Nie masz jeszcze kopii.')).toBeDefined();
+    click('Zamknij');
     click('Pobierz kopię teraz');
     expect(downloads).toHaveLength(1);
     expect(screen.queryByText(FIRST_REMINDER)).toBeNull();
+    openSettings();
     expect(section().getByText('Ostatnia kopia: 24.12.2026')).toBeDefined();
   });
 
@@ -105,6 +132,7 @@ describe('pobranie', () => {
 
   test('bez spraw nie ma czego pobrać', () => {
     render(<App />);
+    openSettings();
     expect(button('Pobierz kopię').disabled).toBe(true);
     expect(button('Wczytaj kopię').disabled).toBe(false);
   });
@@ -113,10 +141,12 @@ describe('pobranie', () => {
     saveCases([make('Raport')]);
     render(<App />);
     localStorage.setItem(STORAGE_KEY, '{');
+    openSettings();
     click('Pobierz kopię');
     expect(downloads).toEqual([]);
     expect(localStorage.getItem(BACKUP_KEY)).toBeNull();
     expect(alertText()).toContain('zapisane dane są uszkodzone');
+    openSettings();
     expect(button('Pobierz kopię').disabled).toBe(true);
   });
 
@@ -125,6 +155,7 @@ describe('pobranie', () => {
       throw new DOMException('Zablokowane', 'SecurityError');
     });
     render(<App />);
+    openSettings();
     expect(button('Pobierz kopię').disabled).toBe(true);
     expect(button('Wczytaj kopię').disabled).toBe(true);
     vi.restoreAllMocks();
@@ -135,9 +166,11 @@ describe('pobranie', () => {
     vi.stubGlobal('navigator', { storage: { persisted: () => Promise.resolve(false), persist } });
     saveCases([make('Raport')]);
     render(<App />);
+    openSettings();
     expect(section().getByText(/Przeglądarka może usunąć dane/)).toBeDefined();
     expect(persist).not.toHaveBeenCalled();
     click('Pobierz kopię');
+    openSettings();
     expect(await section().findByText('Przeglądarka nie usunie tych danych sama.')).toBeDefined();
     expect(persist).toHaveBeenCalledTimes(1);
   });
@@ -158,7 +191,7 @@ describe('wczytanie', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(rawData()).toBe(before);
     expect(localStorage.getItem(BACKUP_KEY)).toBeNull();
-    expect(document.activeElement).toBe(button('Wczytaj kopię'));
+    expect(document.activeElement).toBe(button('Ustawienia'));
   });
 
   test('kopia ze wszystkimi obecnymi sprawami nie straszy znikaniem', async () => {
@@ -180,13 +213,16 @@ describe('wczytanie', () => {
     expect(savedTitles()).toEqual(['Auto']);
     expect(status()).toBe('Wczytano kopię. Liczba spraw: 1.');
     expect(document.activeElement).toBe(notice());
+    openSettings();
     expect(section().getByText('Ostatnia kopia: 24.12.2026')).toBeDefined();
+    click('Zamknij');
 
     click('Cofnij');
     expect(rawData()).toBe(before);
     expect(titlesIn('todo')).toEqual(['Raport', 'Bank']);
-    expect(section().getByText('Ostatnia kopia: 10.12.2026')).toBeDefined();
     expect(status()).toBe('Cofnięto wczytanie kopii. Poprzednie dane wróciły.');
+    openSettings();
+    expect(section().getByText('Ostatnia kopia: 10.12.2026')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Cofnij' })).toBeNull();
   });
 

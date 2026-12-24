@@ -52,6 +52,7 @@ describe('edycja', () => {
     render(<App />);
     click('Edytuj: Raport');
     expect(input('Treść').value).toBe('Raport');
+    expect(dialog().getByRole('group', { name: 'Status' })).toBeDefined();
     expect(input('Do załatwienia').checked).toBe(true);
     type('Treść', ' Raport roczny ');
     pick('Długoterminowe');

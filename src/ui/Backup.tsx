@@ -4,7 +4,6 @@ import type { Case, LocalDate } from '../domain/case.ts';
 import { parseBackup } from '../storage/format.ts';
 import { formatDate } from './CaseDetails.tsx';
 
-export const RESTORE_BUTTON_ID = 'restore-backup';
 /** Kopia tekstowych spraw nigdy tyle nie waży, a czytanie wielkiego pliku zawiesiłoby kartę. */
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -67,8 +66,8 @@ export function Backup({ lastBackup, persisted, canDownload, canRestore, onDownl
   }
 
   return (
-    <section className="backup" aria-labelledby={id}>
-      <h2 id={id}>Kopia zapasowa</h2>
+    <section aria-labelledby={id}>
+      <h3 id={id}>Kopia zapasowa</h3>
       <p>{lastBackup === null ? 'Nie masz jeszcze kopii.' : `Ostatnia kopia: ${formatDate(lastBackup)}`}</p>
       <p>
         {persisted
@@ -79,7 +78,7 @@ export function Backup({ lastBackup, persisted, canDownload, canRestore, onDownl
         <button type="button" disabled={!canDownload} onClick={onDownload}>
           Pobierz kopię
         </button>
-        <button id={RESTORE_BUTTON_ID} type="button" disabled={!canRestore} onClick={() => input.current?.click()}>
+        <button type="button" disabled={!canRestore} onClick={() => input.current?.click()}>
           Wczytaj kopię
         </button>
       </div>

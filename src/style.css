@@ -35,8 +35,16 @@ main {
   overflow-wrap: anywhere;
 }
 
-h1 {
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   margin: 0.5rem 0 1.25rem;
+}
+
+h1 {
+  margin: 0;
   font-size: 2.125rem;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -118,15 +126,13 @@ textarea {
 }
 
 form.add,
-.backup,
 .reminder,
 .review {
   border-radius: var(--radius);
   background: var(--surface);
 }
 
-form.add,
-.backup {
+form.add {
   padding: 1rem;
 }
 
@@ -136,12 +142,24 @@ form.add > label {
   font-weight: 600;
 }
 
-.backup {
-  margin-top: 2rem;
+/* Koło zębate ma 44 px także dla palca. */
+.settings-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
 }
 
-.backup h2 {
-  margin-top: 0;
+.settings-button svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
 }
 
 .add-row {
@@ -250,10 +268,6 @@ form.add > label {
   margin: 0;
 }
 
-.backup p {
-  margin: 0.25rem 0 0.5rem;
-}
-
 .move {
   display: flex;
   flex-wrap: wrap;
@@ -328,6 +342,19 @@ dialog label:not(.check, fieldset label) {
 
 dialog h2 {
   margin-top: 0;
+}
+
+dialog h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+dialog section p {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.dismiss {
+  margin-top: 1.25rem;
 }
 
 dialog input[type='text'],
