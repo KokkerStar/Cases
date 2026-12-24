@@ -1,5 +1,17 @@
-import { describe, expect, test } from 'vitest';
-import { addDays, hasRoomInNow, isLocalDate, isReviewDue, nextReview, selectAttention, selectNow, type Case } from './case.ts';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import {
+  addDays,
+  createCase,
+  hasRoomInNow,
+  isLocalDate,
+  isReviewDue,
+  nextReview,
+  selectAttention,
+  selectNow,
+  selectStage,
+  toLocalDate,
+  type Case,
+} from './case.ts';
 
 const TODAY = '2026-12-24';
 
@@ -18,6 +30,10 @@ function make(id: string, changes: Partial<Case> = {}): Case {
   };
 }
 const ids = (cases: Case[]) => cases.map((c) => c.id);
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('daty', () => {
   test('przechodzą przez koniec roku i luty', () => {
@@ -41,6 +57,47 @@ describe('isLocalDate', () => {
       expect(isLocalDate(value)).toBe(false);
     },
   );
+});
+
+describe('toLocalDate', () => {
+  test.each([
+    ['Europe/Warsaw', '2026-12-24T23:30:00.000Z', '2026-12-25'],
+    ['America/New_York', '2026-12-25T03:00:00.000Z', '2026-12-24'],
+    ['Europe/Warsaw', '2027-01-05T12:00:00.000Z', '2027-01-05'],
+  ])('%s, %s to dzień %s', (zone, moment, day) => {
+    vi.stubEnv('TZ', zone);
+    expect(toLocalDate(new Date(moment))).toBe(day);
+  });
+});
+
+test('createCase: przycina tytuł i liczy przegląd od dnia lokalnego', () => {
+  vi.stubEnv('TZ', 'Europe/Warsaw');
+  const now = new Date('2026-12-24T23:30:00.000Z');
+  expect(createCase({ id: 'x', title: '  Kupić bilety ', stage: 'longterm', now })).toEqual({
+    id: 'x',
+    title: 'Kupić bilety',
+    note: '',
+    stage: 'longterm',
+    urgent: false,
+    dueOn: null,
+    reviewOn: '2027-01-24',
+    createdAt: '2026-12-24T23:30:00.000Z',
+    closedAt: null,
+  });
+});
+
+test('selectStage: otwarte sprawy z jednego miejsca, pilne, termin, wiek', () => {
+  const cases = [
+    make('nowa', { stage: 'todo', createdAt: '2026-12-20T10:00:00.000Z' }),
+    make('stara', { stage: 'todo' }),
+    make('termin', { stage: 'todo', dueOn: '2027-02-01' }),
+    make('pilna', { stage: 'todo', urgent: true }),
+    make('zamknięta', { stage: 'todo', closedAt: '2026-12-20T10:00:00.000Z' }),
+    make('teraz'),
+    make('kiedyś', { stage: 'longterm' }),
+  ];
+  expect(ids(selectStage(cases, 'todo'))).toEqual(['pilna', 'termin', 'stara', 'nowa']);
+  expect(ids(selectStage(cases, 'longterm'))).toEqual(['kiedyś']);
 });
 
 describe('Teraz', () => {
