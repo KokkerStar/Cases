@@ -1,6 +1,6 @@
 # T01: Szkielet aplikacji z testami i CI
 
-**Status:** approved (2026-12-24) · **Gałąź:** `t01-szkielet` · **Wykonawca:** Claude Code w trybie solo
+**Status:** done (2026-12-24, PR 2) · **Gałąź:** `t01-szkielet` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 

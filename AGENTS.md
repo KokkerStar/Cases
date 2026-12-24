@@ -40,9 +40,11 @@ Jedno zadanie to jedna gałąź, jeden PR i świeży czat. Następne zadanie sta
 | `find-skills` | Na starcie projektu, przed wyborem biblioteki i przy nietypowym problemie. |
 | `writing-plans` | Gdy zadanie ma kilka kroków lub warstw. Plany trzymamy w `docs/tasks/`. |
 | `handoff` | Na końcu wątku. Blok trafia do `docs/process/handoff.md`. |
+| `tdd` | Przy każdej zmianie w `src/domain/` i `src/storage/`. Miejsca testów wskazuje zaakceptowana specyfikacja, więc nie pytamy o nie drugi raz. |
+| `vitest` | Przy pisaniu testów i atrap oraz przy konfiguracji Vitest. |
 | `duet-workflow` | Przy pytaniach o role, formaty i powrót do pracy z Budowniczym. |
 
-Skille są zainstalowane na koncie i w `~/.agents/skills`, więc nie kopiujemy ich do repo. Propozycje kolejnych są w `docs/process/skille.md`.
+`tdd` i `vitest` są w `.claude/skills/`. Pozostałe są zainstalowane na koncie i w `~/.agents/skills`, więc nie kopiujemy ich do repo. Propozycje kolejnych są w `docs/process/skille.md`.
 
 ## Komendy
 
