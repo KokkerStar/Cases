@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
 import { loadCases, saveCases, STORAGE_KEY } from './storage/local.ts';
-import { make, titlesUnder } from './test/helpers.ts';
+import { make, titlesIn } from './test/helpers.ts';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T12:00:00.000Z') });
@@ -14,19 +14,15 @@ afterEach(() => {
 });
 
 describe('listy', () => {
-  test('pusty zapis: nagłówek, pusty stan i trzy puste listy', () => {
+  test('pusty zapis: nagłówek i pusty stan, bez listy spraw', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Cases');
     expect(screen.getByText('Nie masz jeszcze żadnych spraw.')).toBeDefined();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'Teraz (0 z 5)',
-      'Do załatwienia (0)',
-      'Długoterminowe (0)',
-      'Kopia zapasowa',
-    ]);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Kopia zapasowa']);
+    expect(screen.queryByRole('list')).toBeNull();
   });
 
-  test('sprawy są pod swoim nagłówkiem, a zamknięta jest w zwiniętej sekcji', () => {
+  test('jedna lista: każda sprawa ma znacznik miejsca, a zamknięta jest w zwiniętej sekcji', () => {
     saveCases([
       make('Raport', { stage: 'now' }),
       make('Auto'),
@@ -35,9 +31,17 @@ describe('listy', () => {
       make('Zamknięta', { closedAt: '2026-12-20T10:00:00.000Z' }),
     ]);
     render(<App />);
-    expect(titlesUnder('Teraz (1 z 5)')).toEqual(['Raport']);
-    expect(titlesUnder('Do załatwienia (2)')).toEqual(['Bank', 'Auto']);
-    expect(titlesUnder('Długoterminowe (1)')).toEqual(['Język']);
+    const list = within(screen.getByRole('region', { name: 'Sprawy (4)' }));
+    expect(list.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'RaportTeraz EdytujZamknij',
+      'BankDo załatwienia PilneEdytujZamknij',
+      'AutoDo załatwienia EdytujZamknij',
+      'JęzykDługoterminowe EdytujZamknij',
+    ]);
+    expect(list.getByText('Teraz: 1 z 5')).toBeDefined();
+    expect(titlesIn('now')).toEqual(['Raport']);
+    expect(titlesIn('todo')).toEqual(['Bank', 'Auto']);
+    expect(titlesIn('longterm')).toEqual(['Język']);
     expect(screen.getByText('Zamknięta').closest('details')?.open).toBe(false);
     expect(screen.queryByText('Nie masz jeszcze żadnych spraw.')).toBeNull();
   });
@@ -46,7 +50,15 @@ describe('listy', () => {
     const six = ['1', '2', '3', '4', '5', '6'];
     saveCases(six.map((title) => make(title, { stage: 'now' })));
     render(<App />);
-    expect(titlesUnder('Teraz (6 z 5)')).toEqual(six);
+    expect(titlesIn('now')).toEqual(six);
+    expect(screen.getByText('Teraz: 6 z 5')).toBeDefined();
+  });
+
+  test('bez spraw w „Teraz” nie ma napisu o limicie', () => {
+    saveCases([make('Język', { stage: 'longterm' })]);
+    render(<App />);
+    expect(screen.getByRole('region', { name: 'Sprawy (1)' })).toBeDefined();
+    expect(screen.queryByText(/^Teraz: /)).toBeNull();
   });
 });
 
@@ -70,7 +82,7 @@ describe('dodawanie', () => {
     render(<App />);
     expect(place('Do załatwienia').checked).toBe(true);
     add('  Kupić bilety ');
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Kupić bilety']);
+    expect(titlesIn('todo')).toEqual(['Kupić bilety']);
     expect(savedTitles()).toEqual(['Kupić bilety']);
     expect(field().value).toBe('');
     expect(document.activeElement).toBe(field());
@@ -79,7 +91,7 @@ describe('dodawanie', () => {
   test('sprawa trafia w wybrane miejsce, a wybór wraca do „Do załatwienia”', () => {
     render(<App />);
     add('Nauczyć się hiszpańskiego', 'Długoterminowe');
-    expect(titlesUnder('Długoterminowe (1)')).toEqual(['Nauczyć się hiszpańskiego']);
+    expect(titlesIn('longterm')).toEqual(['Nauczyć się hiszpańskiego']);
     expect(place('Do załatwienia').checked).toBe(true);
   });
 
@@ -113,11 +125,11 @@ describe('dodawanie', () => {
       'Nie udało się zapisać sprawy. Tekst został w polu. Możliwe, że w przeglądarce brakuje miejsca.',
     );
     expect(field().value).toBe('Ważna sprawa');
-    expect(titlesUnder('Do załatwienia (0)')).toEqual([]);
+    expect(titlesIn('todo')).toEqual([]);
 
     setItem.mockRestore();
     fireEvent.click(addButton());
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Ważna sprawa']);
+    expect(titlesIn('todo')).toEqual(['Ważna sprawa']);
     expect(alertText()).toBeUndefined();
   });
 });
@@ -187,7 +199,7 @@ describe('dwie karty', () => {
     act(() => {
       window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
     });
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Z drugiej karty']);
+    expect(titlesIn('todo')).toEqual(['Z drugiej karty']);
     expect(field().value).toBe('Piszę wł');
   });
 
@@ -196,6 +208,6 @@ describe('dwie karty', () => {
     saveCases([make('Z drugiej karty')]);
     add('Moja');
     expect(savedTitles()).toEqual(['Z drugiej karty', 'Moja']);
-    expect(titlesUnder('Do załatwienia (2)')).toEqual(['Z drugiej karty', 'Moja']);
+    expect(titlesIn('todo')).toEqual(['Z drugiej karty', 'Moja']);
   });
 });

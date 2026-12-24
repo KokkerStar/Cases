@@ -18,24 +18,24 @@ Kalendarz pilnuje rzeczy z godziną. Cases pilnuje całej reszty: spraw na teraz
 | **Do załatwienia** | `todo` | Konkretne sprawy, które czekają na kolej. Tu domyślnie trafia nowa sprawa. |
 | **Długoterminowe** | `longterm` | Założenia i pomysły na kiedyś. |
 
-„Pilne” to znacznik, a nie czwarta lista, bo pilna może być sprawa z każdego miejsca. Zamknięcie zapisuje datę `closedAt`, więc sprawę da się przywrócić. Zamknięte sprawy są w zwiniętej sekcji na dole, od ostatnio zamkniętej. Trwałego usuwania nie ma. Osobny status „w trakcie” odrzucamy: znaczyłby to samo co „Teraz”.
+Wszystkie otwarte sprawy są na jednej liście, a miejsce pokazuje mały znacznik przy każdej z nich. „Pilne” nie jest czwartym miejscem, bo pilna może być sprawa z każdego. Zamknięcie zapisuje datę `closedAt`, więc sprawę da się przywrócić. Zamknięte sprawy są w zwiniętej sekcji na dole, od ostatnio zamkniętej. Trwałego usuwania nie ma. Osobny status „w trakcie” odrzucamy: znaczyłby to samo co „Teraz”.
 
 Przy szybkim dodawaniu podaje się tylko treść i miejsce. Po każdym dodaniu wybór wraca do „Do załatwienia”. Pilność, termin, notatkę i nowe miejsce ustawia się w oknie edycji. „Zamknij” działa od razu, a pomyłkę naprawia „Cofnij”.
 
 ### D2. Najwyżej 5 spraw w „Teraz” (`approved`)
 
 - Przy próbie dodania szóstej aplikacja pyta, którą odłożyć do „Do załatwienia”. Pilna sprawa też się liczy. Tak samo jest przy przenoszeniu. Wyjątek: przywracana sprawa trafia wtedy do „Do załatwienia” bez pytania, a komunikat o tym mówi.
-- Kolejność: pilne, najbliższy termin, najstarsze. Obowiązuje na wszystkich listach. Nie ma ręcznych priorytetów 1–5.
-- Aplikacja niczego nie ukrywa, a wszystkie trzy listy są zawsze rozwinięte. Obok pozostałych list stoi liczba spraw, a nadmiar po wczytaniu kopii jest widoczny.
+- Kolejność: „Teraz”, „Do załatwienia”, „Długoterminowe”, a w każdym miejscu pilne, najbliższy termin, najstarsze. Nie ma ręcznych priorytetów 1–5.
+- Aplikacja nie ukrywa żadnej otwartej sprawy. Nagłówek listy podaje ich liczbę, a obok stoi zajętość limitu, np. „Teraz: 2 z 5”. Znika, gdy w „Teraz” nic nie ma. Nadmiar po wczytaniu kopii jest widoczny.
 
 ### D3. Każda otwarta sprawa ma datę przeglądu (`approved`)
 
 - `reviewOn` ustawia się samo: za 7 dni dla „Teraz” i „Do załatwienia”, za 30 dni dla „Długoterminowych”. Dzięki temu żadna sprawa nie może zostać zapomniana na zawsze.
 - Przy terminie przegląd wypada najpóźniej 3 dni przed nim, ale nie wcześniej niż jutro. Od 3 dni przed terminem, także po nim, aplikacja pyta więc raz dziennie.
 - Zapisana zmiana liczy się jak przegląd: edycja, przeniesienie, odłożenie i przywrócenie ustawiają nową datę od dziś. Zapis bez zmian i zamknięcie jej nie ruszają.
-- Na głównym widoku pasek **Do sprawdzenia** pokazuje sprawy spoza „Teraz”, którym nadeszła data przeglądu. Pokazuje 5 pierwszych i „jeszcze N”. Sprawa jest nadal na swojej liście, a pusty pasek znika. Sprawa zapisana przed T05 z terminem do 3 dni też się w nim pojawia, choć jej data przeglądu nie uwzględnia terminu.
+- Na głównym widoku pasek **Do sprawdzenia** pokazuje sprawy spoza „Teraz”, którym nadeszła data przeglądu. Pokazuje 5 pierwszych i „jeszcze N”. Sprawa jest nadal na liście, a pusty pasek znika. Sprawa zapisana przed T05 z terminem do 3 dni też się w nim pojawia, choć jej data przeglądu nie uwzględnia terminu.
 - Przegląd to jedno kliknięcie: *zostaw*, *przenieś* albo *zamknij*. Każde z nich ustawia nową datę lub zamyka sprawę. „Przenieś” to osobny przycisk dla każdego miejsca, a przy pełnym „Teraz” pod sprawą pojawia się pytanie z D2.
-- Sprawa z terminem wcześniejszym niż dziś ma na listach i w pasku wyróżniony napis „Po terminie”.
+- Sprawa z terminem wcześniejszym niż dziś ma na liście i w pasku wyróżniony napis „Po terminie”.
 - Aplikacja przypomina po otwarciu, nie w tle. Przeglądarkowe API do planowania powiadomień bez serwera [porzucono](https://developer.chrome.com/docs/web-platform/notification-triggers). W zamian wystarczy cotygodniowe wydarzenie „Przegląd Cases” w zwykłym kalendarzu.
 
 ### D4. `localStorage` i kopia JSON (`approved`)
@@ -92,5 +92,6 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i kopii oraz regu�
 | T06 | Kopia JSON, [spec](docs/tasks/T06-kopia-json.md) | Eksport, import, przypomnienie o kopii | ⚠️ tak, ale Człowiek robi próbę na kopii danych, bo błąd kasuje dane |
 | T07 | Publikacja i praca offline, [spec](docs/tasks/T07-publikacja-i-offline.md) | Adres w sieci, ikona, działanie bez internetu | ⚠️ tak, ale Człowiek włącza Pages i sprawdza telefon |
 | T08 | Wygląd, [spec](docs/tasks/T08-wyglad.md) | Karty, przełącznik miejsca, krótki ruch | ✅ tak, wygląd ocenia Człowiek |
+| T09 | Jedna lista, [spec](docs/tasks/T09-jedna-lista.md) | Znacznik miejsca zamiast trzech sekcji | ✅ tak, wygląd ocenia Człowiek |
 
 **Codzienne używanie zaczyna się po T06**, gdy istnieje kopia zapasowa. Brak Antigravity niczego nie blokuje. Traci się niezależnego autora kodu, dlatego zadania są małe, a diff przegląda Człowiek.

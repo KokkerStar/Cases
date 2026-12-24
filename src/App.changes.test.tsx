@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
 import type { Case } from './domain/case.ts';
 import { loadCases, saveCases, STORAGE_KEY } from './storage/local.ts';
-import { make, titlesUnder } from './test/helpers.ts';
+import { make, titlesIn } from './test/helpers.ts';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T12:00:00.000Z') });
@@ -37,12 +37,12 @@ function breakStorage() {
 }
 
 describe('lista', () => {
-  test('pilność, termin i notatka są przy sprawie, a bez nich jest sama treść', () => {
+  test('miejsce, pilność, termin i notatka są przy sprawie, a bez nich jest samo miejsce', () => {
     saveCases([make('Raport', { urgent: true, dueOn: '2027-01-15', note: 'Dla szefa' }), make('Auto')]);
     render(<App />);
     const [first, second] = screen.getAllByRole('listitem');
-    expect(first?.textContent).toBe('RaportPilne · Termin: 15.01.2027 · Dla szefaEdytujZamknij');
-    expect(second?.textContent).toBe('AutoEdytujZamknij');
+    expect(first?.textContent).toBe('RaportDo załatwienia Pilne · Termin: 15.01.2027 · Dla szefaEdytujZamknij');
+    expect(second?.textContent).toBe('AutoDo załatwienia EdytujZamknij');
   });
 });
 
@@ -60,7 +60,7 @@ describe('edycja', () => {
     type('Notatka', 'Dwie\nlinie');
     save();
     expect(isEditing()).toBe(false);
-    expect(titlesUnder('Długoterminowe (1)')).toEqual(['Raport roczny']);
+    expect(titlesIn('longterm')).toEqual(['Raport roczny']);
     expect(saved()).toEqual([
       make('Raport', {
         title: 'Raport roczny',
@@ -72,6 +72,18 @@ describe('edycja', () => {
       }),
     ]);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Raport roczny' }));
+  });
+
+  test('zmiana miejsca zmienia znacznik i pozycję, a fokus zostaje na sprawie', () => {
+    saveCases([make('Auto'), make('Język', { stage: 'longterm' })]);
+    render(<App />);
+    const rows = () => screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows()).toEqual(['AutoDo załatwienia EdytujZamknij', 'JęzykDługoterminowe EdytujZamknij']);
+    click('Edytuj: Język');
+    pick('Teraz');
+    save();
+    expect(rows()).toEqual(['JęzykTeraz EdytujZamknij', 'AutoDo załatwienia EdytujZamknij']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Język' }));
   });
 
   test('okno pokazuje obecne wartości, a wyczyszczony termin znika', () => {
@@ -161,8 +173,8 @@ describe('pełne „Teraz”', () => {
     expect(saved()).toEqual(five());
 
     postpone('C');
-    expect(titlesUnder('Teraz (5 z 5)')).toEqual(['A', 'B', 'D', 'E', 'Szósta']);
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['C']);
+    expect(titlesIn('now')).toEqual(['A', 'B', 'D', 'E', 'Szósta']);
+    expect(titlesIn('todo')).toEqual(['C']);
     expect(savedCase('C')?.reviewOn).toBe('2026-12-31');
     expect(screen.getByLabelText<HTMLInputElement>('Co trzeba zrobić?').value).toBe('');
     expect(alertText()).toBeUndefined();
@@ -182,8 +194,8 @@ describe('pełne „Teraz”', () => {
     postpone('A');
     expect(setItem).toHaveBeenCalledTimes(1);
     expect(isEditing()).toBe(false);
-    expect(titlesUnder('Teraz (5 z 5)')).toEqual(['B', 'C', 'D', 'E', 'Auto']);
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['A']);
+    expect(titlesIn('now')).toEqual(['B', 'C', 'D', 'E', 'Auto']);
+    expect(titlesIn('todo')).toEqual(['A']);
     expect(savedCase('Auto')?.note).toBe('Pilny przegląd');
   });
 
@@ -203,7 +215,7 @@ describe('pełne „Teraz”', () => {
     pick('Długoterminowe');
     expect(screen.queryByRole('group', { name: QUESTION })).toBeNull();
     save();
-    expect(titlesUnder('Długoterminowe (1)')).toEqual(['Auto']);
+    expect(titlesIn('longterm')).toEqual(['Auto']);
   });
 
   test('edycja sprawy, która już jest w „Teraz”, nie pyta', () => {
@@ -245,14 +257,14 @@ describe('zamykanie i przywracanie', () => {
     expect(closedTitles()).toBeNull();
     click('Zamknij: Raport');
     expect(statusText()).toBe('Zamknięto „Raport”.');
-    expect(titlesUnder('Teraz (0 z 5)')).toEqual([]);
+    expect(titlesIn('now')).toEqual([]);
     expect(closedTitles()).toEqual(['Zamknięte (1)', 'RaportPrzywróć']);
     expect(savedCase('Raport')?.closedAt).toBe('2026-12-24T12:00:00.000Z');
     expect(document.activeElement?.textContent).toBe('Zamknięto „Raport”.Cofnij');
 
     click('Cofnij');
     expect(statusText()).toBe('Przywrócono „Raport” do „Teraz”.');
-    expect(titlesUnder('Teraz (1 z 5)')).toEqual(['Raport']);
+    expect(titlesIn('now')).toEqual(['Raport']);
     expect(closedTitles()).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cofnij' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Raport' }));
@@ -266,7 +278,7 @@ describe('zamykanie i przywracanie', () => {
     render(<App />);
     expect(closedTitles()).toEqual(['Zamknięte (2)', 'ŚwieżaPrzywróć', 'DawnaPrzywróć']);
     click('Przywróć: Świeża');
-    expect(titlesUnder('Długoterminowe (1)')).toEqual(['Świeża']);
+    expect(titlesIn('longterm')).toEqual(['Świeża']);
     expect(closedTitles()).toEqual(['Zamknięte (1)', 'DawnaPrzywróć']);
   });
 
@@ -275,8 +287,8 @@ describe('zamykanie i przywracanie', () => {
     render(<App />);
     closedTitles();
     click('Przywróć: Bank');
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Bank']);
-    expect(titlesUnder('Teraz (5 z 5)')).toEqual(FIVE);
+    expect(titlesIn('todo')).toEqual(['Bank']);
+    expect(titlesIn('now')).toEqual(FIVE);
     expect(statusText()).toBe('„Teraz” jest pełne, więc „Bank” jest teraz w „Do załatwienia”.');
   });
 
@@ -286,6 +298,7 @@ describe('zamykanie i przywracanie', () => {
     expect(screen.queryByText('Nie masz otwartych spraw.')).toBeNull();
     click('Zamknij: Raport');
     expect(screen.getByText('Nie masz otwartych spraw.')).toBeDefined();
+    expect(screen.queryByRole('region', { name: /^Sprawy/ })).toBeNull();
     expect(screen.queryByText('Nie masz jeszcze żadnych spraw.')).toBeNull();
   });
 
@@ -295,7 +308,7 @@ describe('zamykanie i przywracanie', () => {
     const setItem = breakStorage();
     click('Zamknij: Raport');
     expect(alertText()).toBe('Nie udało się zapisać zmiany. Sprawa zostaje tam, gdzie była.');
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Raport']);
+    expect(titlesIn('todo')).toEqual(['Raport']);
 
     setItem.mockRestore();
     click('Edytuj: Raport');
@@ -365,7 +378,7 @@ describe('dwie karty', () => {
     saveCases([make('Auto')]);
     click('Zamknij: Raport');
     expect(alertText()).toBe(TEXT);
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Auto']);
+    expect(titlesIn('todo')).toEqual(['Auto']);
 
     click('Zamknij: Auto');
     saveCases([make('Auto')]);

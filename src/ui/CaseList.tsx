@@ -1,12 +1,11 @@
 import { useId } from 'react';
-import type { Case, LocalDate } from '../domain/case.ts';
+import { NOW_LIMIT, type Case, type LocalDate } from '../domain/case.ts';
 import { CaseDetails } from './CaseDetails.tsx';
 
 type Props = {
-  name: string;
+  /** Wszystkie otwarte sprawy, w kolejności z selectOpen. */
   cases: readonly Case[];
-  /** Ile spraw powinno się tu zmieścić. Nadmiar i tak jest widoczny. */
-  limit?: number;
+  nowCount: number;
   today: LocalDate;
   onEdit: (item: Case) => void;
   onClose: (item: Case) => void;
@@ -17,37 +16,38 @@ export function editButtonId(caseId: string): string {
   return `edytuj-${caseId}`;
 }
 
-export function CaseList({ name, cases, limit, today, onEdit, onClose }: Props) {
+export function CaseList({ cases, nowCount, today, onEdit, onClose }: Props) {
   const headingId = useId();
-  const count = limit === undefined ? String(cases.length) : `${cases.length} z ${limit}`;
+  if (cases.length === 0) return null;
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId}>{`${name} (${count})`}</h2>
-      {cases.length > 0 && (
-        <ul>
-          {cases.map((item) => (
-            <li key={item.id}>
-              <div className="case">
-                <div>{item.title}</div>
-                <CaseDetails item={item} today={today} />
-              </div>
-              <div className="actions">
-                <button
-                  type="button"
-                  id={editButtonId(item.id)}
-                  aria-label={`Edytuj: ${item.title}`}
-                  onClick={() => onEdit(item)}
-                >
-                  Edytuj
-                </button>
-                <button type="button" aria-label={`Zamknij: ${item.title}`} onClick={() => onClose(item)}>
-                  Zamknij
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="list-head">
+        <h2 id={headingId}>{`Sprawy (${cases.length})`}</h2>
+        {nowCount > 0 && <p>{`Teraz: ${nowCount} z ${NOW_LIMIT}`}</p>}
+      </div>
+      <ul>
+        {cases.map((item) => (
+          <li key={item.id}>
+            <div className="case">
+              <div>{item.title}</div>
+              <CaseDetails item={item} today={today} />
+            </div>
+            <div className="actions">
+              <button
+                type="button"
+                id={editButtonId(item.id)}
+                aria-label={`Edytuj: ${item.title}`}
+                onClick={() => onEdit(item)}
+              >
+                Edytuj
+              </button>
+              <button type="button" aria-label={`Zamknij: ${item.title}`} onClick={() => onClose(item)}>
+                Zamknij
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

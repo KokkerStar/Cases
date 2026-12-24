@@ -162,13 +162,50 @@ form.add > label {
   min-width: 0;
 }
 
-/* Długa notatka nie rozpycha listy. Całość jest w edycji. */
+/* Miejsce i termin zawijają się i są widoczne w całości. Uciąć można tylko notatkę, całość jest w edycji. */
 .details {
-  overflow: hidden;
   color: var(--quiet);
   font-size: 0.875rem;
+}
+
+.note {
+  display: inline-block;
+  overflow: hidden;
+  max-width: 100%;
   text-overflow: ellipsis;
+  vertical-align: bottom;
   white-space: nowrap;
+}
+
+/* inline-block: znacznik schodzi do nowego wiersza w całości, a łamie się dopiero, gdy sam jest szerszy niż wiersz. */
+.stage {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 0.375rem;
+  background: var(--fill);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin: 2rem 0 0.5rem;
+}
+
+.list-head h2,
+.list-head p {
+  margin: 0;
+}
+
+.list-head p {
+  color: var(--quiet);
+  font-size: 0.875rem;
 }
 
 .overdue {
@@ -197,14 +234,6 @@ form.add > label {
 
 .review p {
   margin: 0.5rem 0 0;
-}
-
-/* Miejsce i termin muszą być widoczne także na wąskim ekranie, więc dwie linie zamiast jednej. */
-.review .details {
-  display: -webkit-box;
-  white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .reminder {

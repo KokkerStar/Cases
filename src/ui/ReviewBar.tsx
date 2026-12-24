@@ -57,7 +57,7 @@ export function ReviewBar({ cases, nowCases, today, onKeep, onMove, onClose }: P
           <li key={item.id}>
             <div className="case">
               <div>{item.title}</div>
-              <CaseDetails item={item} today={today} showStage />
+              <CaseDetails item={item} today={today} />
             </div>
             <div className="actions">
               <button

@@ -4,7 +4,7 @@ import { App } from './App.tsx';
 import type { Case } from './domain/case.ts';
 import { parseBackup, serializeBackup } from './storage/format.ts';
 import { BACKUP_KEY, loadCases, saveCases, saveLastBackup, STORAGE_KEY } from './storage/local.ts';
-import { make, titlesUnder } from './test/helpers.ts';
+import { make, titlesIn } from './test/helpers.ts';
 
 const SAVED_AT = '2026-12-20T10:00:00.000Z';
 let downloads: { name: string; file: Blob }[] = [];
@@ -176,7 +176,7 @@ describe('wczytanie', () => {
     const question = await openQuestion(backupFile([make('Auto')]));
     fireEvent.click(question.getByRole('button', { name: 'Zastąp sprawy kopią' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Auto']);
+    expect(titlesIn('todo')).toEqual(['Auto']);
     expect(savedTitles()).toEqual(['Auto']);
     expect(status()).toBe('Wczytano kopię. Liczba spraw: 1.');
     expect(document.activeElement).toBe(notice());
@@ -184,7 +184,7 @@ describe('wczytanie', () => {
 
     click('Cofnij');
     expect(rawData()).toBe(before);
-    expect(titlesUnder('Do załatwienia (2)')).toEqual(['Raport', 'Bank']);
+    expect(titlesIn('todo')).toEqual(['Raport', 'Bank']);
     expect(section().getByText('Ostatnia kopia: 10.12.2026')).toBeDefined();
     expect(status()).toBe('Cofnięto wczytanie kopii. Poprzednie dane wróciły.');
     expect(screen.queryByRole('button', { name: 'Cofnij' })).toBeNull();
@@ -198,7 +198,7 @@ describe('wczytanie', () => {
     saveCases([make('Auto'), make('Z drugiej karty')]);
     click('Cofnij');
     expect(savedTitles()).toEqual(['Auto', 'Z drugiej karty']);
-    expect(titlesUnder('Do załatwienia (2)')).toEqual(['Auto', 'Z drugiej karty']);
+    expect(titlesIn('todo')).toEqual(['Auto', 'Z drugiej karty']);
     expect(alertText()).toBe('Sprawy zmieniły się w innej karcie, więc nie cofnięto wczytania.');
   });
 
@@ -287,7 +287,7 @@ describe('wczytanie w miejsce danych, których aplikacja nie rozumie', () => {
     expect(rawData()).toBe(raw);
 
     fireEvent.click(question.getByRole('button', { name: 'Zastąp dane kopią' }));
-    expect(titlesUnder('Do załatwienia (1)')).toEqual(['Auto']);
+    expect(titlesIn('todo')).toEqual(['Auto']);
     expect(alertText()).toBeUndefined();
 
     click('Cofnij');

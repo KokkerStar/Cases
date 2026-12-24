@@ -102,6 +102,11 @@ export function selectStage(cases: readonly Case[], stage: Stage): Case[] {
   return cases.filter((c) => c.closedAt === null && c.stage === stage).sort(byImportance);
 }
 
+/** Wszystkie otwarte sprawy na jedną listę: najpierw „Teraz”, potem „Do załatwienia” i „Długoterminowe”. */
+export function selectOpen(cases: readonly Case[]): Case[] {
+  return [...selectStage(cases, 'now'), ...selectStage(cases, 'todo'), ...selectStage(cases, 'longterm')];
+}
+
 export function selectNow(cases: readonly Case[]): Case[] {
   return selectStage(cases, 'now');
 }

@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
-import type { Case } from '../domain/case.ts';
+import type { Case, Stage } from '../domain/case.ts';
+import { STAGE_NAMES } from '../ui/StageField.tsx';
 
 export function make(title: string, changes: Partial<Case> = {}): Case {
   return {
@@ -16,10 +17,13 @@ export function make(title: string, changes: Partial<Case> = {}): Case {
   };
 }
 
-/** Treści spraw pod nagłówkiem o dokładnie takiej treści, np. „Teraz (2 z 5)”. */
-export function titlesUnder(heading: string): string[] {
-  const section = screen.getByRole('region', { name: heading });
-  return within(section)
-    .queryAllByRole('button', { name: /^Edytuj: / })
+/** Treści spraw ze znacznikiem tego miejsca, w kolejności z listy „Sprawy”. Bez listy pusta tablica. */
+export function titlesIn(stage: Stage): string[] {
+  const list = screen.queryByRole('region', { name: /^Sprawy \(/ });
+  if (list === null) return [];
+  return within(list)
+    .getAllByRole('listitem')
+    .filter((row) => within(row).queryByText(STAGE_NAMES[stage], { selector: '.stage' }) !== null)
+    .map((row) => within(row).getByRole('button', { name: /^Edytuj: / }))
     .map((button) => (button.getAttribute('aria-label') ?? '').replace('Edytuj: ', ''));
 }
