@@ -1,10 +1,13 @@
 import type { Ref } from 'react';
-import type { Case, Stage } from '../domain/case.ts';
+import type { Case, LocalDate, Stage } from '../domain/case.ts';
+import { formatDate } from './CaseDetails.tsx';
 import { STAGE_NAMES } from './StageField.tsx';
 
 export type NoticeContent =
   | { kind: 'closed'; item: Case }
   | { kind: 'reopened'; item: Case; stage: Stage }
+  | { kind: 'kept'; item: Case; reviewOn: LocalDate }
+  | { kind: 'moved'; item: Case; stage: Stage }
   | { kind: 'problem'; reason: 'gone' | 'failed' };
 
 type Props = {
@@ -21,6 +24,10 @@ function message(content: NoticeContent): string {
       return content.stage === content.item.stage
         ? `Przywrócono „${content.item.title}” do „${STAGE_NAMES[content.stage]}”.`
         : `„Teraz” jest pełne, więc „${content.item.title}” jest teraz w „Do załatwienia”.`;
+    case 'kept':
+      return `Zostawiono „${content.item.title}”. Następne sprawdzenie: ${formatDate(content.reviewOn)}.`;
+    case 'moved':
+      return `Przeniesiono „${content.item.title}” do „${STAGE_NAMES[content.stage]}”.`;
     case 'problem':
       return content.reason === 'gone'
         ? 'Ta sprawa zmieniła się w innej karcie. Lista jest już aktualna.'

@@ -1,6 +1,6 @@
 # T05: Pasek „Do sprawdzenia”
 
-**Status:** proposed · **Gałąź:** `t05-do-sprawdzenia` · **Wykonawca:** Claude Code w trybie solo
+**Status:** approved (2026-12-24) · **Gałąź:** `t05-do-sprawdzenia` · **Wykonawca:** Claude Code w trybie solo
 
 ## Cel
 

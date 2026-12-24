@@ -31,9 +31,11 @@ Przy szybkim dodawaniu podaje się tylko treść i miejsce. Po każdym dodaniu w
 ### D3. Każda otwarta sprawa ma datę przeglądu (`approved`)
 
 - `reviewOn` ustawia się samo: za 7 dni dla „Teraz” i „Do załatwienia”, za 30 dni dla „Długoterminowych”. Dzięki temu żadna sprawa nie może zostać zapomniana na zawsze.
+- Przy terminie przegląd wypada najpóźniej 3 dni przed nim, ale nie wcześniej niż jutro. Od 3 dni przed terminem, także po nim, aplikacja pyta więc raz dziennie.
 - Zapisana zmiana liczy się jak przegląd: edycja, przeniesienie, odłożenie i przywrócenie ustawiają nową datę od dziś. Zapis bez zmian i zamknięcie jej nie ruszają.
-- Na głównym widoku pasek **Do sprawdzenia** pokazuje sprawy spoza „Teraz”, którym minęła data przeglądu albo których termin wypada w ciągu 3 dni. Pokazuje 5 pierwszych i „jeszcze N”.
-- Przegląd to jedno kliknięcie: *zostaw*, *przenieś* albo *zamknij*. Każde z nich ustawia nową datę lub zamyka sprawę.
+- Na głównym widoku pasek **Do sprawdzenia** pokazuje sprawy spoza „Teraz”, którym nadeszła data przeglądu. Pokazuje 5 pierwszych i „jeszcze N”. Sprawa jest nadal na swojej liście, a pusty pasek znika. Sprawa zapisana przed T05 z terminem do 3 dni też się w nim pojawia, choć jej data przeglądu nie uwzględnia terminu.
+- Przegląd to jedno kliknięcie: *zostaw*, *przenieś* albo *zamknij*. Każde z nich ustawia nową datę lub zamyka sprawę. „Przenieś” to osobny przycisk dla każdego miejsca, a przy pełnym „Teraz” pod sprawą pojawia się pytanie z D2.
+- Sprawa z terminem wcześniejszym niż dziś ma na listach i w pasku wyróżniony napis „Po terminie”.
 - Aplikacja przypomina po otwarciu, nie w tle. Przeglądarkowe API do planowania powiadomień bez serwera [porzucono](https://developer.chrome.com/docs/web-platform/notification-triggers). W zamian wystarczy cotygodniowe wydarzenie „Przegląd Cases” w zwykłym kalendarzu.
 
 ### D4. `localStorage` i kopia JSON (`approved`)
@@ -58,7 +60,7 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i reguły kontroli
 - Uszkodzone dane w `localStorage`: komunikat i możliwość pobrania surowej treści. Aplikacja ich nie nadpisuje.
 - Brak miejsca lub zablokowany zapis: komunikat, a wpisany tekst zostaje na ekranie.
 - Dwie otwarte karty: druga odświeża dane po zdarzeniu `storage`. Każda zmiana czyta zapis od nowa, a edycja zapisuje tylko zmienione pola.
-- Zmiana dnia przy otwartej aplikacji: dzisiejsza data odświeża się po powrocie do okna (T05). Nowa sprawa zawsze bierze datę z zegara w chwili dodania.
+- Zmiana dnia przy otwartej aplikacji: dzisiejsza data odświeża się po powrocie do okna i przy każdej zmianie danych. Nowa sprawa zawsze bierze datę z zegara w chwili dodania.
 - Kopia z nowszą `schemaVersion`: odmowa z wyjaśnieniem.
 
 ## Etapy MVP
@@ -69,7 +71,7 @@ Typ `Case` i filtry są w `src/domain/case.ts`. Format zapisu i reguły kontroli
 | T02 | Model i zapis, [spec](docs/tasks/T02-model-i-zapis.md) | Typy, filtry, `localStorage` z kontrolą danych | ✅ tak, czysta logika z testami |
 | T03 | Lista i dodawanie, [spec](docs/tasks/T03-lista-i-dodawanie.md) | Trzy miejsca, szybkie dodanie sprawy | ✅ tak, sprawdzenie w przeglądarce |
 | T04 | Edycja, przenoszenie, zamykanie, [spec](docs/tasks/T04-edycja-i-zamykanie.md) | Limit 5 i pytanie, co odłożyć | ✅ tak, wygodę ocenia Człowiek |
-| T05 | Do sprawdzenia | Pasek i przegląd jednym kliknięciem | ✅ tak |
+| T05 | Do sprawdzenia, [spec](docs/tasks/T05-do-sprawdzenia.md) | Pasek i przegląd jednym kliknięciem | ✅ tak |
 | T06 | Kopia JSON | Eksport, import, przypomnienie o kopii | ⚠️ tak, ale Człowiek robi próbę na kopii danych, bo błąd kasuje dane |
 | T07 | Publikacja i praca offline | Adres w sieci, ikona, działanie bez internetu | ⚠️ po decyzji Człowieka o publicznym adresie |
 

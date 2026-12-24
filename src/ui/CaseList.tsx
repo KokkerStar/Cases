@@ -1,11 +1,13 @@
 import { useId } from 'react';
-import type { Case } from '../domain/case.ts';
+import type { Case, LocalDate } from '../domain/case.ts';
+import { CaseDetails } from './CaseDetails.tsx';
 
 type Props = {
   name: string;
   cases: readonly Case[];
   /** Ile spraw powinno się tu zmieścić. Nadmiar i tak jest widoczny. */
   limit?: number;
+  today: LocalDate;
   onEdit: (item: Case) => void;
   onClose: (item: Case) => void;
 };
@@ -15,13 +17,7 @@ export function editButtonId(caseId: string): string {
   return `edytuj-${caseId}`;
 }
 
-/** Bez Date, żeby strefa czasowa nie przesunęła dnia. */
-function details({ urgent, dueOn, note }: Case): string {
-  const due = dueOn === null ? '' : `Termin: ${dueOn.split('-').reverse().join('.')}`;
-  return [urgent ? 'Pilne' : '', due, note.trim()].filter((part) => part !== '').join(' · ');
-}
-
-export function CaseList({ name, cases, limit, onEdit, onClose }: Props) {
+export function CaseList({ name, cases, limit, today, onEdit, onClose }: Props) {
   const headingId = useId();
   const count = limit === undefined ? String(cases.length) : `${cases.length} z ${limit}`;
   return (
@@ -33,7 +29,7 @@ export function CaseList({ name, cases, limit, onEdit, onClose }: Props) {
             <li key={item.id}>
               <div className="case">
                 <div>{item.title}</div>
-                {details(item) !== '' && <div className="details">{details(item)}</div>}
+                <CaseDetails item={item} today={today} />
               </div>
               <div className="actions">
                 <button

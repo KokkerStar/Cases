@@ -45,8 +45,18 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   return result.toISOString().slice(0, 10);
 }
 
-export function nextReview(stage: Stage, today: LocalDate): LocalDate {
-  return addDays(today, REVIEW_AFTER_DAYS[stage]);
+/** Zwykły odstęp dla miejsca, ale nie później niż DUE_SOON_DAYS przed terminem i nie wcześniej niż jutro. */
+export function nextReview({ stage, dueOn }: Pick<Case, 'stage' | 'dueOn'>, today: LocalDate): LocalDate {
+  const regular = addDays(today, REVIEW_AFTER_DAYS[stage]);
+  if (dueOn === null) return regular;
+  const tomorrow = addDays(today, 1);
+  const beforeDue = addDays(dueOn, -DUE_SOON_DAYS);
+  if (beforeDue <= tomorrow) return tomorrow;
+  return beforeDue < regular ? beforeDue : regular;
+}
+
+function withNextReview(item: Case, today: LocalDate): Case {
+  return { ...item, reviewOn: nextReview(item, today) };
 }
 
 export function createCase(input: { id: string; title: string; stage: Stage; now: Date }): Case {
@@ -58,7 +68,7 @@ export function createCase(input: { id: string; title: string; stage: Stage; now
     stage,
     urgent: false,
     dueOn: null,
-    reviewOn: nextReview(stage, toLocalDate(now)),
+    reviewOn: nextReview({ stage, dueOn: null }, toLocalDate(now)),
     createdAt: now.toISOString(),
     closedAt: null,
   };
@@ -70,6 +80,11 @@ export function isReviewDue(item: Case, today: LocalDate): boolean {
 
 export function isDueSoon(item: Case, today: LocalDate): boolean {
   return item.closedAt === null && item.dueOn !== null && item.dueOn <= addDays(today, DUE_SOON_DAYS);
+}
+
+/** Termin dziś to jeszcze nie „po terminie”. */
+export function isOverdue(item: Case, today: LocalDate): boolean {
+  return item.closedAt === null && item.dueOn !== null && item.dueOn < today;
 }
 
 /** Pilne najpierw, potem najbliższy termin (bez terminu na końcu), potem najstarsze. */
@@ -91,10 +106,15 @@ export function selectNow(cases: readonly Case[]): Case[] {
   return selectStage(cases, 'now');
 }
 
-/** Pasek „Do sprawdzenia”: sprawy spoza „Teraz”, o których trzeba przypomnieć. */
+/**
+ * Pasek „Do sprawdzenia”: sprawy spoza „Teraz”, o których trzeba przypomnieć.
+ * Przy bliskim terminie nextReview daje najdalej jutro. Późniejsza data nie uwzględnia terminu
+ * (zapisy sprzed tej reguły), więc taka sprawa też jest do sprawdzenia.
+ */
 export function selectAttention(cases: readonly Case[], today: LocalDate): Case[] {
+  const tomorrow = addDays(today, 1);
   return cases
-    .filter((c) => c.stage !== 'now' && (isReviewDue(c, today) || isDueSoon(c, today)))
+    .filter((c) => c.stage !== 'now' && (isReviewDue(c, today) || (isDueSoon(c, today) && c.reviewOn > tomorrow)))
     .sort(byImportance);
 }
 
@@ -119,7 +139,12 @@ export function editCase(current: Case, before: Case, draft: CaseDraft, today: L
     ...(draft.dueOn !== before.dueOn && { dueOn: draft.dueOn }),
   };
   if (Object.keys(changes).length === 0) return current;
-  return { ...current, ...changes, reviewOn: nextReview(changes.stage ?? current.stage, today) };
+  return withNextReview({ ...current, ...changes }, today);
+}
+
+/** „Zostaw” w pasku: sprawa sprawdzona, bez innych zmian. */
+export function keepCase(item: Case, today: LocalDate): Case {
+  return withNextReview(item, today);
 }
 
 export function closeCase(item: Case, now: Date): Case {
@@ -129,7 +154,7 @@ export function closeCase(item: Case, now: Date): Case {
 /** Otwiera sprawę na jej miejscu, a przy pełnym „Teraz” w „Do załatwienia”. */
 export function reopenCase(cases: readonly Case[], item: Case, today: LocalDate): Case {
   const stage = item.stage === 'now' && !hasRoomInNow(cases) ? 'todo' : item.stage;
-  return { ...item, stage, closedAt: null, reviewOn: nextReview(stage, today) };
+  return withNextReview({ ...item, stage, closedAt: null }, today);
 }
 
 /** Zamknięte sprawy, od ostatnio zamkniętej. */
@@ -146,7 +171,7 @@ export function makeRoomInNow(
   today: LocalDate,
 ): Case[] | null {
   if (selectNow(cases).some((c) => c.id === postponeId)) {
-    return cases.map((c) => (c.id === postponeId ? { ...c, stage: 'todo', reviewOn: nextReview('todo', today) } : c));
+    return cases.map((c) => (c.id === postponeId ? withNextReview({ ...c, stage: 'todo' }, today) : c));
   }
   return hasRoomInNow(cases) ? [...cases] : null;
 }

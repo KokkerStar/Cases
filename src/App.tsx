@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   NOW_LIMIT,
+  selectAttention,
   selectClosed,
   selectNow,
   selectStage,
@@ -14,10 +15,11 @@ import { ClosedCases } from './ui/ClosedCases.tsx';
 import { EditCase } from './ui/EditCase.tsx';
 import { LoadProblem } from './ui/LoadProblem.tsx';
 import { Notice, type NoticeContent } from './ui/Notice.tsx';
+import { ReviewBar } from './ui/ReviewBar.tsx';
 import { useCases, type ChangeProblem } from './ui/useCases.ts';
 
 export function App() {
-  const { loaded, add, edit, close, reopen } = useCases();
+  const { loaded, today, add, edit, keep, close, reopen } = useCases();
   const [editing, setEditing] = useState<Case | null>(null);
   const [notice, setNotice] = useState<NoticeContent | null>(null);
   /** Nowy obiekt = przenieś fokus po narysowaniu ekranu. */
@@ -61,6 +63,24 @@ export function App() {
     setFocus({ on: 'notice' });
   }
 
+  function keepItem(item: Case) {
+    const result = keep(item.id);
+    if (!result.ok) return showProblem(result.reason);
+    setNotice({ kind: 'kept', item, reviewOn: result.reviewOn });
+    setFocus({ on: 'notice' });
+  }
+
+  function moveItem(item: Case, stage: Stage, postponeId: string | null) {
+    const result = edit(item, { ...item, stage }, postponeId);
+    if (result.ok) {
+      setNotice({ kind: 'moved', item, stage });
+      setFocus({ on: 'notice' });
+    } else if (result.reason !== 'now-full') {
+      showProblem(result.reason);
+    }
+    return result;
+  }
+
   function closeItem(item: Case) {
     const result = close(item.id);
     if (!result.ok) return showProblem(result.reason);
@@ -77,7 +97,7 @@ export function App() {
 
   const nowCases = loaded.ok ? selectNow(loaded.cases) : [];
   const closedCases = loaded.ok ? selectClosed(loaded.cases) : [];
-  const actions = { onEdit: setEditing, onClose: closeItem };
+  const actions = { today, onEdit: setEditing, onClose: closeItem };
   return (
     <main>
       <h1 ref={heading} tabIndex={-1}>
@@ -88,6 +108,14 @@ export function App() {
       <Notice ref={noticeBox} content={notice} onUndo={reopenItem} />
       {loaded.ok && (
         <>
+          <ReviewBar
+            cases={selectAttention(loaded.cases, today)}
+            nowCases={nowCases}
+            today={today}
+            onKeep={keepItem}
+            onMove={moveItem}
+            onClose={closeItem}
+          />
           {loaded.cases.length === 0 && <p>Nie masz jeszcze żadnych spraw.</p>}
           {loaded.cases.length > 0 && loaded.cases.length === closedCases.length && (
             <p>Nie masz otwartych spraw.</p>
